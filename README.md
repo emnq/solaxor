@@ -1,0 +1,157 @@
+# Solaxor
+
+Downloads every episode of a short-drama series and merges them, in order, into
+a single MP4 file.
+
+## Installation
+
+1. Install Python 3.10 or newer (standard library only, nothing to `pip install`).
+2. Install ffmpeg and make sure `ffmpeg` and `ffprobe` are on the PATH
+   (Windows: `winget install Gyan.FFmpeg`; macOS: `brew install ffmpeg`;
+   Linux: your package manager).
+3. Clone the repository:
+
+```
+git clone https://github.com/emnq/Solaxor.git
+cd Solaxor
+```
+
+## Usage
+
+Double-click `run.py`. A terminal opens; paste a DramaFren URL or series ID,
+or a Narto Drama URL:
+
+- DramaFren episode URL: `https://goodshort.dramafren.org/index.php?page=watch&id=<ID>&ep=<N>&lang=en`
+- DramaFren series ID: `<ID>`, the number after `id=` in a DramaFren URL
+- Narto Drama episode URL: `https://edge.narto-drama.com/detail/watch/<series>/<episode>?lang=en-US`
+
+Series IDs are DramaFren IDs only; Narto Drama series are given by URL.
+
+The title, the provider and the number of episodes are shown, the episodes are
+downloaded with a progress bar into `out/.temp/<Series>/`, then merged into
+`out/<Series>.mp4` and deleted. A series already in `out/` is skipped, and an
+interrupted download resumes where it stopped.
+
+Prompt commands: `/help`, `/out` (open the output folder), `/resume [n]`,
+`/discard [n]`, `/exit`.
+
+### Resume and errors
+
+- Each episode folder holds a `.info` file (JSON): the series page, provider,
+  episode count, and for every episode on disk its file, size and download
+  time. It is updated after each episode.
+- The same file records what went wrong: the stream link and ffmpeg errors of
+  each failed episode (`failed`), and the last problem that is not tied to
+  one episode, such as refused links or a failed merge (`last_error`).
+- When `run.py` opens, unfinished downloads are listed and it offers to resume
+  them: Enter resumes, `n` leaves them for later, `i` ignores them from now on.
+  An ignored download is marked in its `.info`: it is still listed, with
+  "ignored", but later sessions no longer ask. `/resume` resumes them all
+  (ignored ones included) and `/resume 2` only the second one; resuming clears
+  the mark. `/discard [n]` deletes their episodes after a confirmation.
+- Some series are listed with more episodes than the site has stream links
+  for (providers that keep later episodes locked in their app). The header
+  then shows, for example, `12/58 episodes available` with a warning; the
+  available episodes are downloaded, and the tool asks before merging them
+  into `<Series> (episodes 1-12).mp4`. Otherwise they stay in `out/.temp`,
+  in case the site adds the others later.
+- On resume, episodes already on disk are kept; one whose size differs from the
+  size recorded in `.info` is downloaded again.
+- ffmpeg processes are tied to the Python process: if the window is closed or
+  the program is killed, they stop too, so a later resume never collides with
+  a leftover download.
+
+Command line, from the project folder (every command has `--help`):
+
+```
+python run.py [URL_OR_ID ...] [--out DIR] [--workers N] [--retries N] [--reencode]
+python -m src.narto.series URL_OR_ID [--check] [--episodes]   show a series
+python -m src.narto.providers [PROVIDER]                       provider status
+python -m src.media.download URL_OR_ID [--info] [--out DIR] [--workers N] [--retries N]
+python -m src.media.merge FOLDER OUTPUT.mp4 [--reencode] [--keep]
+python -m src.media.resume [--out DIR]                         unfinished downloads
+python -m src.media.ffmpeg                                     check ffmpeg
+python -m src.ui.terminal [--seconds N] [--prompt]             interface demo
+```
+
+## How it works
+
+DramaFren itself is behind a Cloudflare check that blocks scripts, so the tool
+goes through Narto Drama, which lists the same catalogue:
+
+- a DramaFren link only gives the series ID (`id=`); the ID is looked up with
+  the Narto Drama search;
+- the Narto Drama watch page embeds the episode list with one HLS stream link
+  per episode;
+- ffmpeg downloads each stream (decrypting it when the stream is AES-128
+  encrypted) and merges the episodes without re-encoding.
+
+## Supported providers
+
+Narto Drama shows series from several providers. The provider of a series is
+displayed under its title, with a label:
+
+- `[✓ tested <date>]`: verified end to end (a full series downloaded and
+  merged) on that date;
+- `[✓ tested <date> · free episodes only]`: downloads work, but only part of
+  each series is available (for example the free episodes);
+- `[✗ failed <date>]`: tried on that date and it failed;
+- `[DRM]`: the streams cannot be downloaded;
+- `[untested]`: never tried.
+
+Anything but a fully supported provider also shows a warning before the download. Sites change,
+so an old date is a hint, not a guarantee. The list is kept in
+[`src/narto/providers.json`](src/narto/providers.json).
+
+Tried an untested provider? Whether it worked or not, an
+[issue](https://github.com/emnq/Solaxor/issues) with the provider name and a
+series link helps keep this table up to date.
+
+| Provider | Status | Last tested | Notes |
+|---|---|---|---|
+| **GoodShort** | Supported | ![tested 2026-12-06](https://img.shields.io/badge/tested-2026--12--06-brightgreen) | Full 55-episode series downloaded and merged in about one minute. This is the provider behind `goodshort.dramafren.org`, and the only one reachable from a DramaFren URL or series ID. |
+| **ReelShort** | Supported | ![tested 2026-12-06](https://img.shields.io/badge/tested-2026--12--06-brightgreen) | A full series downloaded and merged. |
+| **StardustTV** | Supported | ![tested 2026-12-06](https://img.shields.io/badge/tested-2026--12--06-brightgreen) | A full series downloaded and merged. |
+| **DramaWave** | Supported | ![tested 2026-12-06](https://img.shields.io/badge/tested-2026--12--06-brightgreen) | A full 45-episode series downloaded and merged. |
+| **NetShort** | Supported, free episodes only | ![limited 2026-12-07](https://img.shields.io/badge/limited-2026--12--07-yellow) | Only the free episodes download: Narto Drama has no stream link for the later ones (12 of 58 in the series tested) and its own player cannot play them either. NetShort serves plain MP4 files instead of HLS playlists; the tool detects the stream type of each episode. |
+| **ShortPeak** | Not supported | ![failed 2026-12-06](https://img.shields.io/badge/failed-2026--12--06-red) | Stream links expire within hours and are only renewed by the site's own player. Only episodes recently played on the site download; the others fail with HTTP 403, which the tool now reports at once. In December 2026 the site itself could not renew them either (episodes did not play in the browser). The videos also have no burned-in subtitles: the English subtitles are a separate `.vtt` file that is not downloaded. |
+| Vidio | Not supported | ![DRM](https://img.shields.io/badge/DRM-not%20downloadable-red) | DRM-protected streams (licence server); they cannot be downloaded. |
+| DramaBox, ShortMax, FreeReels, DreameShort, MoboReels, Melolo | Unknown | ![untested](https://img.shields.io/badge/untested-lightgrey) | Named in Narto Drama's player code. They may work if their pages give stream links that are still valid; try one series with `python -m src.narto.series <link> --check`, which also checks that the first episode can be read. |
+
+For DramaFren, only the `goodshort.dramafren.org` subdomain has been seen. Links
+from another DramaFren subdomain work only if Narto Drama indexes the same ID.
+
+## Layout
+
+```
+run.py                       terminal interface (double-click)
+src/narto/series.py          find a series on Narto Drama, read its episode list
+src/narto/providers.py       provider status, from providers.json
+src/narto/providers.json     provider list: display name, status, last test date
+src/media/download.py        download the episodes with ffmpeg
+src/media/resume.py          .info file (resume state and errors), unfinished downloads
+src/media/merge.py           merge episodes into one MP4
+src/media/ffmpeg.py          ffmpeg options and process handling
+src/ui/terminal.py           terminal toolkit (colors, boxes, spinner, progress bar)
+CLAUDE.md                    notes for contributors (site internals, conventions)
+out/<Series>.mp4             results (not tracked by git)
+out/.temp/<Series>/          episodes and .info while a series is not merged yet
+```
+
+## Reporting a problem
+
+When a download or a merge fails, the tool shows the link to the
+[issue tracker](https://github.com/emnq/Solaxor/issues) and the path of the
+series' `.info` file, for example `out\.temp\<Series>\.info`. Please open
+an issue with:
+
+- the series link you pasted,
+- the provider shown under the title,
+- that `.info` file (attach it, or paste its content).
+
+## Disclaimer
+
+This project is not affiliated with DramaFren, Narto Drama or any of the
+providers listed above. It only downloads streams that the site already serves
+to any visitor, and does not bypass DRM. Use it for personal viewing, and
+respect the terms of the sites and the rights of the content owners.
