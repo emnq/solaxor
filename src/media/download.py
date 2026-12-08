@@ -22,8 +22,8 @@ from pathlib import Path
 
 from .. import DEFAULT_OUT, report_hint
 from ..narto import providers
-from ..narto.series import (Episode, Series, SeriesError, check_access, is_playlist, load_series, missing_warning,
-                            playlist_duration, resolve, summary)
+from ..narto.series import (Episode, Series, SeriesError, check_access, fetch_missing, load_series, looks_like_playlist,
+                            missing_warning, open_stream, playlist_duration, refresh_link, resolve, summary)
 from .ffmpeg import input_options, kill_with_parent, media_duration
 from .resume import INFO_FILE, episode_path, read_info, record_error, write_info
 
@@ -31,6 +31,10 @@ from .resume import INFO_FILE, episode_path, read_info, record_error, write_info
 WORKERS = 4
 ## Attempts per episode before giving up.
 RETRIES = 3
+## Extra rounds for episodes whose link is still refused after renewal (see download_all).
+LATE_ROUNDS = 2
+## Longest cooldown accepted from the site in those rounds, in seconds.
+LATE_MAX_WAIT = 200
 
 
 class Progress:
@@ -48,6 +52,7 @@ class Progress:
         self.partial = {}       ## Episode number -> fraction done, for running episodes.
         self.running_bytes = {}  ## Episode number -> bytes written so far.
         self.bytes = 0          ## Bytes of episodes finished during this run.
+        self.status = ""        ## What the download is waiting for, shown next to the bar ("" when nothing).
         self.started = time.monotonic()
 
     def fraction(self) -> float:
@@ -138,12 +143,19 @@ def download_all(series: Series, folder: Path, progress: Progress, stop: threadi
         """Writes .info; called with progress.lock held."""
         write_info(folder, series, completed, progress.errors)
 
-    def work(episode: Episode):
+    def work(episode: Episode, late: bool = False):
         dest = episode_path(folder, episode.number)
+        if late:
+            # The site renews a dead link only after its cooldown: wait for it, skip its cache.
+            with progress.lock:
+                progress.status = f"asking the site for a new link of episode {episode.number}"
+            refresh_link(series, episode, no_cache=True, max_wait=LATE_MAX_WAIT, stop=stop)
+            with progress.lock:
+                progress.status = ""
         try:
-            playlist = is_playlist(episode.url)
+            playlist = open_stream(series, episode)  # Renews the link if it expired.
         except OSError:
-            playlist = True  # Unknown: ffmpeg reports the real problem below.
+            playlist = looks_like_playlist(episode.url)  # Unknown: ffmpeg reports the real problem below.
         duration = playlist_duration(episode.url) if playlist else media_duration(episode.url)
 
         def update(seconds, size):
@@ -154,13 +166,23 @@ def download_all(series: Series, folder: Path, progress: Progress, stop: threadi
 
         ok = False
         errors = []
+        renewed = False
         for _ in range(retries):
             if stop.is_set():
                 break
             ok = download_episode(episode, dest, update, stop, errors, playlist)
-            # A refused link (expired token) stays refused: retrying only wastes time.
-            if ok or any("403" in line for line in errors):
+            if ok:
                 break
+            # HLS options given to a plain video file: ffmpeg refuses them, retry without.
+            if playlist and any("Option not found" in line or "allowed_extensions" in line for line in errors):
+                playlist = False
+                continue
+            # A refused link (expired token) stays refused: renew it once, else stop retrying.
+            # ffmpeg names 410 "4XX Client Error".
+            if any(code in line for line in errors for code in ("403", "410", "4XX")):
+                if renewed or not refresh_link(series, episode):
+                    break
+                renewed = True
         with progress.lock:
             progress.partial.pop(episode.number, None)
             progress.running_bytes.pop(episode.number, None)
@@ -194,6 +216,21 @@ def download_all(series: Series, folder: Path, progress: Progress, stop: threadi
 
     with ThreadPoolExecutor(max_workers=workers) as pool:
         list(pool.map(work, pending))
+
+    # Links the site renewed into a dead link (it happens with Moviebox) usually work
+    # once its cooldown is over: give those episodes a few more chances, one at a time.
+    by_number = {episode.number: episode for episode in series.episodes}
+    for _ in range(LATE_ROUNDS):
+        refused = [n for n in sorted(progress.failed)
+                   if any(code in line for line in progress.errors.get(n, []) for code in ("403", "410", "4XX"))]
+        if not refused or stop.is_set():
+            break
+        for number in refused:
+            if stop.is_set():
+                break
+            with progress.lock:
+                progress.failed.remove(number)
+            work(by_number[number], late=True)
     return sorted(progress.failed)
 
 
@@ -217,6 +254,13 @@ def main(argv=None) -> int:
     except (SeriesError, OSError) as exc:
         print(exc, file=sys.stderr)
         return 1
+    if series.missing:
+        print(f"Asking the site for {len(series.missing)} missing episode links...")
+        try:
+            fetch_missing(series)
+        except SeriesError as exc:
+            print(exc, file=sys.stderr)
+            return 1
     folder = args.out / ".temp" / series.folder_name
     print(summary(series))
     for warning in (providers.warning(series.provider), missing_warning(series)):
@@ -224,8 +268,8 @@ def main(argv=None) -> int:
             print(f"Warning: {warning}")
     missing = [e for e in series.episodes if not episode_path(folder, e.number).exists()]
     try:
-        if missing:
-            check_access(series, missing[0])
+        if missing and len(missing) == len(series.episodes):  # Nothing on disk yet: check before starting.
+            check_access(series, missing)
     except SeriesError as exc:
         path = record_error(folder, series, "Stream links refused", [str(exc), f"URL: {missing[0].url}"])
         print(f"{exc}\n{report_hint(path)}", file=sys.stderr)

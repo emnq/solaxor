@@ -3,9 +3,11 @@
 @brief Finds a series on Narto Drama and reads its episode list.
 
 The watch page of any episode embeds the full episode list (episodeItemsRaw),
-with an HLS stream URL (play_url) for each episode, and names the provider
-(movieSourceAppName). Stream URLs carry a token that expires, so the page must
-be loaded again before each download session.
+with a stream URL (play_url) for each episode, and names the provider
+(movieSourceAppName). Stream URLs carry a token that expires. The page may
+hold links that already expired (some providers, such as Moviebox, answer 410);
+the site's player then asks the page's refresh-source service for a new link,
+and so does open_stream here.
 
 Standalone use (see --help):
     python -m src.narto.series <DramaFren URL or series ID, or Narto Drama URL>
@@ -17,6 +19,8 @@ import html
 import json
 import re
 import sys
+import threading
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -50,6 +54,7 @@ class Series:
     episodes: list = field(default_factory=list)
     provider: str = ""  ## Source app named by the page (movieSourceAppName), e.g. "goodshort".
     missing: list = field(default_factory=list)  ## Episode numbers listed without a stream link.
+    refresh: dict = field(default_factory=dict)  ## Refresh-source settings read from the page (see refresh_link).
 
     @property
     def total(self) -> int:
@@ -174,7 +179,8 @@ def load_series(page_url: str, expected_id: str | None = None) -> Series:
     # Some providers only give the first episodes (the others are locked in their app):
     # the page lists them with an empty play_url.
     missing = sorted(int(i["number"]) for i in items if not i.get("play_url"))
-    if not episodes:
+    refresh = _refresh_settings(page)
+    if not episodes and not (missing and refresh):
         raise SeriesError("This series has no playable episode.")
 
     title = "Series"
@@ -182,33 +188,197 @@ def load_series(page_url: str, expected_id: str | None = None) -> Series:
     if title_match:
         title = re.sub(r"\s+Episode\s+\d+.*$", "", html.unescape(title_match.group(1))).strip() or title
 
-    book_id = str(_token_payload(episodes[0].url).get("book", ""))
+    book_id = str(_token_payload(episodes[0].url).get("book", "")) if episodes else ""
     if expected_id and book_id and book_id != expected_id:
         raise SeriesError(f"The site returned another series ({title}) for ID {expected_id}.")
     provider_match = re.search(r'const movieSourceAppName = "([^"]*)"', page)
     return Series(title, page_url, book_id, episodes, provider_match.group(1).lower() if provider_match else "",
-                  missing)
+                  missing, refresh)
 
 
-def check_access(series: Series, episode: Episode | None = None) -> None:
+def _page_constant(page: str, name: str):
+    """@brief Value of a `const name = "..."` (or true/false) in the page script, or None."""
+    match = re.search(rf'const {name} = ("(?:[^"\\]|\\.)*"|true|false)', page)
+    return json.loads(match.group(1)) if match else None
+
+
+def _refresh_settings(page: str) -> dict:
+    """@brief Reads what the page's player uses to renew stream links (empty dict if absent)."""
+    base, token = _page_constant(page, "refreshSourceBaseUrl"), _page_constant(page, "refreshSourceContextToken")
+    if not base or not token:
+        return {}
+    return {"base": base, "token": token,
+            "edge": _page_constant(page, "refreshSourceEdgeBase") or "",
+            "use_edge": bool(_page_constant(page, "refreshSourceUseEdge"))}
+
+
+## HTTP codes of an expired or refused stream link, which a refresh may fix.
+REFUSED_CODES = (403, 410)
+## Refresh calls are made one at a time, a little apart, like a player would.
+_REFRESH_LOCK = threading.Lock()
+_REFRESH_GAP = 0.5
+_last_refresh = 0.0
+
+
+def refresh_link(series: Series, episode: Episode, no_cache: bool = False, max_wait: int = 60,
+                 stop: threading.Event | None = None) -> bool:
+    """
+    @brief Asks the site for a new stream link of an episode, as its own player does when a link expired.
+
+    Calls <refreshSourceEdgeBase>/e/rs/detail/watch/<slug>/<ep>/refresh-source
+    with the page's context token. When the site asks to wait (HTTP 429 with
+    retry_after_seconds, at most max_wait), the call is made once more.
+    @param series Series of the episode (its refresh settings come from the page).
+    @param episode Episode whose url is replaced by the new link.
+    @param no_cache Ask the site to skip its cache of renewed links (what its player
+           does when a renewed link is still dead).
+    @param max_wait Longest wait accepted when the site asks to come back later, in seconds.
+    @param stop When set, a wait is cut short and nothing is renewed.
+    @return True when a new, different link was received.
+    """
+    global _last_refresh
+    settings = series.refresh
+    if not settings:
+        return False
+    parts = urllib.parse.urlsplit(settings["base"])
+    query = dict(urllib.parse.parse_qsl(parts.query))
+    query["rs_ctx"] = settings["token"]
+    if no_cache:
+        query["no_cache"] = "1"
+    path = f"{parts.path.rstrip('/')}/{episode.number}/refresh-source?{urllib.parse.urlencode(query)}"
+    if settings["use_edge"] and settings["edge"]:
+        url = settings["edge"].rstrip("/") + "/e/rs" + path
+    else:
+        url = f"{parts.scheme}://{parts.netloc}{path}"
+    headers = {"Accept": "application/json", "Referer": f"{SITE}/"}
+    for attempt in range(2):
+        with _REFRESH_LOCK:
+            time.sleep(max(0.0, _last_refresh + _REFRESH_GAP - time.monotonic()))
+            _last_refresh = time.monotonic()
+            try:
+                data = json.loads(http_get(url, headers, timeout=60))
+                break
+            except urllib.error.HTTPError as exc:
+                wait = 0
+                if exc.code == 429 and attempt == 0:
+                    try:
+                        wait = int(json.loads(exc.read()).get("retry_after_seconds", 0))
+                    except (ValueError, AttributeError):
+                        wait = 0
+                if not 0 < wait <= max_wait:
+                    return False
+            except (OSError, ValueError):
+                return False
+        if stop is not None and stop.wait(wait + 1):
+            return False
+        if stop is None:
+            time.sleep(wait + 1)
+    else:
+        return False
+    link = data.get("play_url") or data.get("direct_play_url") or ""
+    if not data.get("ok") or not link or link == episode.url:
+        return False
+    episode.url = urllib.parse.urljoin(url, link)
+    return True
+
+
+def open_stream(series: Series, episode: Episode) -> bool:
+    """
+    @brief Opens an episode stream (first bytes only), renewing its link once if it expired.
+    @param series Series of the episode.
+    @param episode Episode to open; its url may be replaced by a renewed link.
+    @return True for an HLS playlist, False for a plain video file.
+    @exception urllib.error.HTTPError When the server still refuses the link.
+    """
+    try:
+        return is_playlist(episode.url)
+    except urllib.error.HTTPError as exc:
+        if exc.code not in REFUSED_CODES or not refresh_link(series, episode):
+            raise
+    try:
+        return is_playlist(episode.url)
+    except urllib.error.HTTPError as exc:
+        # The renewed link may come from a stale cache on the site: ask once more without it.
+        if exc.code not in REFUSED_CODES or not refresh_link(series, episode, no_cache=True):
+            raise
+    return is_playlist(episode.url)
+
+
+## fetch_missing gives up after this many episodes in a row without a link.
+FETCH_GIVE_UP = 3
+
+
+def fetch_missing(series: Series, on_progress=None) -> list:
+    """
+    @brief Asks the site for the stream links the page left empty, as its player does when an episode is opened.
+
+    Some providers (ShortMax) only fill the links of episodes someone played
+    recently; the refresh service gives the others on request. Providers whose
+    later episodes are locked (NetShort) get nothing, so the search stops after
+    FETCH_GIVE_UP failures in a row.
+    @param series Series to complete; episodes that get a link move from missing to episodes.
+    @param on_progress Called with (episodes asked, episodes to ask).
+    @return Numbers of the episodes that got a link.
+    @exception SeriesError When the series is left without any playable episode.
+    """
+    if not series.missing or not series.refresh:
+        return []
+    found, failures, asked = [], 0, 0
+    for number in list(series.missing):
+        if failures >= FETCH_GIVE_UP:
+            break
+        episode = Episode(number, "")
+        asked += 1
+        if refresh_link(series, episode):
+            series.episodes.append(episode)
+            series.missing.remove(number)
+            found.append(number)
+            failures = 0
+        else:
+            failures += 1
+        if on_progress:
+            on_progress(asked, len(series.missing) + len(found))
+    series.episodes.sort(key=lambda e: e.number)
+    if not series.episodes:
+        raise SeriesError("This series has no playable episode: the site gives no stream link for it.")
+    return found
+
+
+def looks_like_playlist(url: str) -> bool:
+    """@brief Guess from the URL alone, when the stream cannot be opened: True unless it names an .mp4 file."""
+    return ".mp4" not in urllib.parse.urlsplit(url).path.lower()
+
+
+## Episodes tried by check_access before a series is reported as refused.
+CHECK_TRIES = 3
+
+
+def check_access(series: Series, episodes: list | None = None) -> Episode:
     """
     @brief Makes sure the stream links of a series can be read, before downloading anything.
 
-    Some providers give links that only work inside the site's own player (for
-    example, short-lived tokens the page refreshes through a private API). Such
-    series are reported at once instead of failing episode after episode.
+    Expired links are renewed through the page's refresh service (see
+    open_stream). A single dead episode does not block the series: up to
+    CHECK_TRIES episodes are tried, and the series is reported at once only
+    when all of them are refused, instead of failing episode after episode.
+    Only the first bytes of each stream are read.
     @param series Series to check.
-    @param episode Episode whose stream is opened (default: the first one); only its first bytes are read.
-    @exception SeriesError When the server refuses the link.
+    @param episodes Episodes to try, in order (default: all of the series).
+    @return The first episode whose link works.
+    @exception SeriesError When every episode tried is refused.
     """
-    episode = episode or series.episodes[0]
-    try:
-        is_playlist(episode.url)
-    except urllib.error.HTTPError as exc:
-        raise SeriesError(
-            f"The {series.provider_name} server refuses the stream link of episode {episode.number} "
-            f"(HTTP {exc.code}). "
-            f"This provider is not supported yet; see README.md.") from exc
+    first_error = None
+    for episode in (episodes or series.episodes)[:CHECK_TRIES]:
+        try:
+            open_stream(series, episode)
+            return episode
+        except urllib.error.HTTPError as exc:
+            first_error = first_error or (episode, exc)
+    episode, exc = first_error
+    raise SeriesError(
+        f"The {series.provider_name} server refuses the stream link of episode {episode.number} "
+        f"(HTTP {exc.code}). "
+        f"This provider is not supported yet; see README.md.") from exc
 
 
 def playlist_duration(url: str) -> float | None:
@@ -243,8 +413,8 @@ def missing_warning(series: Series) -> str:
     if series.complete:
         return ""
     return (f"Only {len(series.episodes)} of {series.total} episodes have a stream link on Narto Drama "
-            f"(missing: {format_ranges(series.missing)}). The site does not provide the others, "
-            f"usually because the provider keeps them locked in its app.")
+            f"(missing: {format_ranges(series.missing)}). The site did not provide the others, even on "
+            f"request, usually because the provider keeps them locked in its app.")
 
 
 def summary(series: Series) -> str:
@@ -261,6 +431,8 @@ def parse_args(argv=None) -> argparse.Namespace:
     parser.add_argument("target", help="DramaFren URL or series ID, or Narto Drama URL")
     parser.add_argument("--check", action="store_true", help="also check that the first episode link is readable")
     parser.add_argument("--episodes", action="store_true", help="list the episode stream links")
+    parser.add_argument("--no-fetch", action="store_true",
+                        help="do not ask the site for the links the page left empty")
     return parser.parse_args(argv)
 
 
@@ -272,6 +444,13 @@ def main(argv=None) -> int:
     except (SeriesError, OSError) as exc:
         print(exc, file=sys.stderr)
         return 1
+    if series.missing and not args.no_fetch:
+        print(f"Asking the site for {len(series.missing)} missing episode links...")
+        try:
+            fetch_missing(series)
+        except SeriesError as exc:
+            print(exc, file=sys.stderr)
+            return 1
     print(summary(series))
     for warning in (providers.warning(series.provider), missing_warning(series)):
         if warning:

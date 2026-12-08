@@ -11,7 +11,9 @@ its provider in movieSourceAppName. providers.json maps that name to:
   date and failed), "drm" (cannot be downloaded) or "untested";
 - tested: date of the last try (YYYY-MM-DD);
 - note: optional, shown in warnings;
-- limit: for "limited", what is available, such as "free episodes only".
+- limit: for "limited", what is available, such as "free episodes only";
+- caution: optional, a warning shown even for a supported provider (slow or
+  flaky downloads, for example).
 A provider missing from the file counts as untested.
 
 Standalone use (see --help):
@@ -46,7 +48,7 @@ def info(provider: str) -> dict:
     """
     @brief Everything known about a provider, with defaults for unknown ones.
     @param provider Name given by the site (e.g. "goodshort").
-    @return Dict with name, status, tested ("" if never), note and limit.
+    @return Dict with name, status, tested ("" if never), note, limit and caution.
     """
     entry = PROVIDERS.get(provider) or {}
     status = entry.get("status", "untested")
@@ -56,6 +58,7 @@ def info(provider: str) -> dict:
         "tested": entry.get("tested", ""),
         "note": entry.get("note", ""),
         "limit": entry.get("limit", "") or ("partial" if status == "limited" else ""),
+        "caution": entry.get("caution", ""),
     }
 
 
@@ -72,11 +75,11 @@ def label(provider: str) -> str:
 
 
 def warning(provider: str) -> str:
-    """@brief Warning to show before downloading from a provider ("" when it is supported)."""
+    """@brief Warning to show before downloading from a provider ("" when it is supported without caution)."""
     entry = info(provider)
     note = f" ({entry['note']})" if entry["note"] else ""
     if entry["status"] == "supported":
-        return ""
+        return f"{entry['name']}: {entry['caution']}" if entry["caution"] else ""
     if entry["status"] == "limited":
         return f"{entry['name']}: {entry['limit']}, the later episodes of a series are usually missing."
     if entry["status"] == "failing":
