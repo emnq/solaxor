@@ -33,7 +33,7 @@ downloaded with a progress bar into `out/.temp/<Series>/`, then merged into
 interrupted download resumes where it stopped.
 
 Prompt commands: `/help`, `/out` (open the output folder), `/resume [n]`,
-`/discard [n]`, `/exit`.
+`/ignore [n]`, `/discard [n]`, `/exit`.
 
 ### Resume and errors
 
@@ -43,14 +43,19 @@ Prompt commands: `/help`, `/out` (open the output folder), `/resume [n]`,
 - The same file records what went wrong: the stream link and ffmpeg errors of
   each failed episode (`failed`), and the last problem that is not tied to
   one episode, such as refused links or a failed merge (`last_error`).
-- When `run.py` opens, unfinished downloads are listed and it offers to resume
-  them: Enter resumes, `n` leaves them for later, `i` ignores them from now on.
-  An ignored download is marked in its `.info`: it is still listed, with
-  "ignored", but later sessions no longer ask. `/resume` resumes them all
-  (ignored ones included) and `/resume 2` only the second one; resuming clears
-  the mark. `/discard [n]` deletes their episodes after a confirmation.
-- Some series are listed with more episodes than the site has stream links
-  for (providers that keep later episodes locked in their app). The header
+- When `run.py` opens, unfinished downloads are listed. `/resume` resumes them
+  all and `/resume 2` only the second one; `/discard [n]` deletes their
+  episodes after a confirmation.
+- `/ignore 2` hides the second one from that list (the mark is kept in its
+  `.info`; `/ignore 2` again shows it, `/ignore` alone lists all). An ignored download is only counted at
+  startup and skipped by `/resume` alone, but `/resume 2` still continues it,
+  and downloading it again clears the mark.
+- When the page leaves some stream links empty, the tool first asks the site
+  for them one by one, as its player does when an episode is opened (this
+  fills ShortMax series, whose page only has links for episodes played
+  recently). It stops after 3 episodes in a row without a link.
+- Some series still lack episodes after that (providers that keep later
+  episodes locked in their app, such as NetShort). The header
   then shows, for example, `12/58 episodes available` with a warning; the
   available episodes are downloaded, and the tool asks before merging them
   into `<Series> (episodes 1-12).mp4`. Otherwise they stay in `out/.temp`,
@@ -83,6 +88,8 @@ goes through Narto Drama, which lists the same catalogue:
   the Narto Drama search;
 - the Narto Drama watch page embeds the episode list with one HLS stream link
   per episode;
+- some links on the page have already expired; the tool then asks the site
+  for a new one, the same way the site's own player does, and tries again;
 - ffmpeg downloads each stream (decrypting it when the stream is AES-128
   encrypted) and merges the episodes without re-encoding.
 
@@ -118,7 +125,7 @@ series link helps keep this table up to date.
 | **NetShort** | Supported, free episodes only | ![limited 2026-12-07](https://img.shields.io/badge/limited-2026--12--07-yellow) | Only the free episodes download: Narto Drama has no stream link for the later ones (12 of 58 in the series tested) and its own player cannot play them either. NetShort serves plain MP4 files instead of HLS playlists; the tool detects the stream type of each episode. |
 | **ShortPeak** | Not supported | ![failed 2026-12-06](https://img.shields.io/badge/failed-2026--12--06-red) | Stream links expire within hours and are only renewed by the site's own player. Only episodes recently played on the site download; the others fail with HTTP 403, which the tool now reports at once. In December 2026 the site itself could not renew them either (episodes did not play in the browser). The videos also have no burned-in subtitles: the English subtitles are a separate `.vtt` file that is not downloaded. |
 | Vidio | Not supported | ![DRM](https://img.shields.io/badge/DRM-not%20downloadable-red) | DRM-protected streams (licence server); they cannot be downloaded. |
-| DramaBox, ShortMax, FreeReels, DreameShort, MoboReels, Melolo | Unknown | ![untested](https://img.shields.io/badge/untested-lightgrey) | Named in Narto Drama's player code. They may work if their pages give stream links that are still valid; try one series with `python -m src.narto.series <link> --check`, which also checks that the first episode can be read. |
+| DramaBox, FreeReels, DreameShort, MoboReels, Melolo | Unknown | ![untested](https://img.shields.io/badge/untested-lightgrey) | Named in Narto Drama's player code. They may work if their pages give stream links that are still valid; try one series with `python -m src.narto.series <link> --check`, which also checks that the first episode can be read. |
 
 For DramaFren, only the `goodshort.dramafren.org` subdomain has been seen. Links
 from another DramaFren subdomain work only if Narto Drama indexes the same ID.

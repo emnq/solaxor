@@ -107,67 +107,58 @@ def tested_tag(provider: str) -> str:
 def show_unfinished(quiet: bool = False) -> list:
     """
     @brief Lists the downloads that were started but not merged (out/.temp).
-    @param quiet Print nothing when there are none.
+    @param quiet Startup notice: print nothing when there are none, and only count
+           the ignored ones (see /ignore) instead of listing them.
     @return The list from info_file.unfinished.
     """
     items = info_file.unfinished(OUT)
-    if not items:
+    shown = [(i, item) for i, item in enumerate(items, 1) if not (quiet and item["ignored"])]
+    if not shown:
         if not quiet:
             ui.bullet(f"{ui.GREY}No unfinished download.{ui.RESET}")
             ui.blank()
         return items
     ui.bullet(f"{ui.YELLOW}Unfinished downloads{ui.RESET}", ui.YELLOW)
-    for index, item in enumerate(items, 1):
+    for index, item in shown:
         count = f"{item['done']}/{item['total']}" if item["total"] else f"{item['done']}"
         provider = f" · {providers.name(item['provider'])}" if item["provider"] else ""
         note = "" if item["page_url"] else f"{ui.GREY} · no .info, paste its link to resume{ui.RESET}"
         if item["ignored"]:
             note += f"{ui.GREY} · ignored{ui.RESET}"
         ui.detail(f"{ui.ACCENT_LIGHT}{index}.{ui.RESET} {item['title']}{ui.GREY}  {count} episodes{provider}{ui.RESET}{note}")
-    ui.detail(f"{ui.GREY}/resume [n] to continue · /discard [n] to delete the episodes{ui.RESET}")
+    hidden = len(items) - len(shown)
+    if hidden:
+        ui.detail(f"{ui.GREY}+ {hidden} ignored · /ignore alone lists all{ui.RESET}")
+    ui.detail(f"{ui.GREY}/resume [n] to continue · /ignore [n] to hide one · /discard [n] to delete the episodes{ui.RESET}")
     ui.blank()
     return items
 
 
-def offer_resume() -> None:
+def ignore(argument: str) -> None:
     """
-    @brief At startup, offers to resume the unfinished downloads listed by welcome().
+    @brief /ignore [n]: hides an unfinished download from the startup notice, or shows it again.
 
-    Only downloads with a .info file can be resumed this way (it holds the page
-    link), and downloads marked as ignored are not offered. Enter or "y"
-    resumes them all; "i" marks them as ignored in their .info, so later
-    sessions list them without asking; anything else leaves them for /resume.
+    The mark is kept in its .info file. An ignored download is skipped by
+    /resume alone but /resume n still continues it, and downloading it again
+    clears the mark.
+    @param argument Number from the list; without it, the list is shown.
     """
-    resumable = [item for item in info_file.unfinished(OUT) if item["page_url"] and not item["ignored"]]
-    if not resumable:
+    if not argument:
+        show_unfinished()
         return
-    count = len(resumable)
-    ui.write(f"{ui.ACCENT}?{ui.RESET} Resume {'it' if count == 1 else f'these {count} downloads'} now? "
-             f"{ui.GREY}[Y/n/i = ignore from now on]{ui.RESET} ")
-    try:
-        answer = input().strip().lower()
-    except (KeyboardInterrupt, EOFError):
-        answer = "n"
+    for item in pick_unfinished(argument):
+        if not item["page_url"]:
+            ui.bullet(f"{ui.YELLOW}{item['title']}: no .info file to keep the mark in.{ui.RESET}", ui.YELLOW)
+            continue
+        info_file.set_ignored(item["folder"], not item["ignored"])
+        state = "shown again at startup" if item["ignored"] else "ignored: no longer shown at startup"
+        ui.bullet(f"{item['title']}: {state}", ui.GREEN)
     ui.blank()
-    if answer in ("i", "ignore", "ignorer"):
-        for item in resumable:
-            info_file.set_ignored(item["folder"])
-        ui.bullet(f"{ui.GREY}Ignored: {'it is' if count == 1 else 'they are'} still listed, but no longer "
-                  f"offered at startup. /resume [n] continues {'it' if count == 1 else 'one'}.{ui.RESET}")
-        ui.blank()
-        return
-    if answer in ("", "y", "yes", "o", "oui"):
-        try:
-            resume("")
-        except KeyboardInterrupt:
-            ui.write(ui.ESC + "?25h")
-            ui.bullet(f"{ui.YELLOW}Stopped.{ui.RESET}", ui.YELLOW)
-            ui.blank()
 
 
 def pick_unfinished(argument: str) -> list:
     """
-    @brief Selects unfinished downloads from a /resume or /discard argument.
+    @brief Selects unfinished downloads from a /resume, /ignore or /discard argument.
     @param argument Empty for all, or a number from the list.
     @return The selected items (an error is printed when the number is wrong).
     """
@@ -182,11 +173,13 @@ def pick_unfinished(argument: str) -> list:
 
 
 def resume(argument: str) -> None:
-    """@brief /resume [n]: continues unfinished downloads from their .info file."""
+    """@brief /resume [n]: continues unfinished downloads from their .info file (alone: all but the ignored ones)."""
     items = pick_unfinished(argument)
-    if not argument and not items:
-        show_unfinished()
-        return
+    if not argument:
+        items = [item for item in items if not item["ignored"]]
+        if not items:
+            show_unfinished()
+            return
     for item in items:
         if not item["page_url"]:
             ui.bullet(f"{ui.YELLOW}{item['title']}: no .info file, paste the series link to resume it.{ui.RESET}",
@@ -237,6 +230,7 @@ def show_help() -> None:
     ui.detail(f"{ui.ACCENT_LIGHT}https://goodshort.dramafren.org/...&id=<ID>...{ui.RESET}  a DramaFren URL")
     ui.detail(f"{ui.ACCENT_LIGHT}<ID>{ui.RESET}  a DramaFren series ID (the id= of a DramaFren URL)")
     ui.detail(f"{ui.ACCENT_LIGHT}/resume [n]{ui.RESET}  continue unfinished downloads   "
+              f"{ui.ACCENT_LIGHT}/ignore [n]{ui.RESET}  hide one at startup   "
               f"{ui.ACCENT_LIGHT}/discard [n]{ui.RESET}  delete them")
     ui.detail(f"{ui.ACCENT_LIGHT}/out{ui.RESET}  open the output folder   {ui.ACCENT_LIGHT}/exit{ui.RESET}  quit")
     ui.blank()
@@ -298,7 +292,9 @@ def download(series: narto.Series, folder: Path) -> bool:
         stats = f"{progress.done}/{progress.total} episodes"
         if size:
             stats += f" · {ui.format_size(size)} · {ui.format_size(size / max(elapsed, 0.1))}/s"
-        if fraction > start_fraction + 0.02 and fraction < 1:
+        if progress.status:
+            stats += f" · {progress.status}"
+        elif fraction > start_fraction + 0.02 and fraction < 1:
             remaining = elapsed * (1 - fraction) / (fraction - start_fraction)
             stats += f" · ~{ui.format_time(remaining)} left"
         bar_width = max(10, min(40, ui.columns() - 60))
@@ -401,6 +397,15 @@ def process(text: str) -> None:
         ui.bullet(f"{ui.RED}Network error: {exc}{ui.RESET}", ui.RED)
         ui.blank()
         return
+    if series.missing and series.refresh:
+        # Links the page left empty are asked for one by one, as the site's player does.
+        try:
+            run_with_spinner(f"Asking the site for {len(series.missing)} missing episode links",
+                             narto.fetch_missing, series)
+        except narto.SeriesError as exc:
+            ui.bullet(f"{ui.RED}{series.title}: {exc}{ui.RESET}", ui.RED)
+            ui.blank()
+            return
 
     ui.bullet(f"{ui.BOLD}{series.title}{ui.RESET}", ui.ACCENT)
     count = len(series.episodes)
@@ -425,9 +430,11 @@ def process(text: str) -> None:
     # Check one link that still has to be downloaded, so a provider whose links
     # are refused is reported at once instead of failing episode after episode.
     missing = [e for e in series.episodes if not info_file.episode_path(folder, e.number).exists()]
-    if missing:
+    # With episodes already on disk the provider works: a few dead links are left to the
+    # download, which retries them after the site's cooldown, instead of stopping here.
+    if missing and len(missing) == len(series.episodes):
         try:
-            run_with_spinner("Checking the stream links", narto.check_access, series, missing[0])
+            run_with_spinner("Checking the stream links", narto.check_access, series, missing)
         except narto.SeriesError as exc:
             ui.bullet(f"{ui.RED}{exc}{ui.RESET}", ui.RED)
             show_report_hint(info_file.record_error(folder, series, "Stream links refused",
@@ -498,7 +505,6 @@ def main(argv=None) -> None:
             process(target)
         return
 
-    offer_resume()
     while True:
         try:
             text = ui.prompt(HINT)
@@ -513,10 +519,10 @@ def main(argv=None) -> None:
             show_help()
         elif command == "/out":
             open_out()
-        elif command.split()[0] in ("/resume", "/discard"):
+        elif command.split()[0] in ("/resume", "/discard", "/ignore"):
             name, _, argument = command.partition(" ")
             try:
-                (resume if name == "/resume" else discard)(argument.strip())
+                {"/resume": resume, "/discard": discard, "/ignore": ignore}[name](argument.strip())
             except KeyboardInterrupt:
                 ui.write(ui.ESC + "?25h")
                 ui.bullet(f"{ui.YELLOW}Stopped.{ui.RESET}", ui.YELLOW)
