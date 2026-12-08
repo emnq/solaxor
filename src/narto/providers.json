@@ -6,6 +6,7 @@
                 "note": "stream links expire within hours and are often refused with HTTP 403"},
   "vidio": {"name": "Vidio", "status": "drm", "note": "DRM-protected streams"},
   "dramawave": {"name": "DramaWave", "status": "supported", "tested": "2026-12-06"},
+  "storyreel": {"name": "StoryReel", "status": "supported", "tested": "2026-12-07"},
   "dramabox": {"name": "DramaBox", "status": "untested"},
   "netshort": {"name": "NetShort", "status": "limited", "tested": "2026-12-07", "limit": "free episodes only",
                "note": "episodes after the free ones have no stream link and do not play on the site either"},
