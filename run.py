@@ -113,10 +113,15 @@ def show_unfinished(quiet: bool = False) -> list:
     """
     items = info_file.unfinished(OUT)
     shown = [(i, item) for i, item in enumerate(items, 1) if not (quiet and item["ignored"])]
-    if not shown:
+    if not items:
         if not quiet:
             ui.bullet(f"{ui.GREY}No unfinished download.{ui.RESET}")
             ui.blank()
+        return items
+    if not shown:
+        # Only ignored downloads: a muted line, so they are not forgotten entirely.
+        ui.bullet(f"{ui.GREY}Unfinished downloads: {len(items)} ignored · /ignore lists them{ui.RESET}", ui.GREY)
+        ui.blank()
         return items
     ui.bullet(f"{ui.YELLOW}Unfinished downloads{ui.RESET}", ui.YELLOW)
     for index, item in shown:
