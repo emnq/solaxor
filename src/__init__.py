@@ -2,9 +2,10 @@
 @file __init__.py
 @brief Solaxor source package, used by run.py.
 
-- narto: the Narto Drama site (series lookup, provider list); also reached through older DramaFren links.
-- dramafren: the DramaFren v2 site.
-- suikora: the Suikora site (series lookup).
+- providers: the sites, one folder each, and the provider list (providers.json):
+  - narto: the Narto Drama site (series lookup); also reached through older DramaFren links.
+  - dramafren: the DramaFren v2 site.
+  - suikora: the Suikora site (series lookup).
 - sites: picks the right site reader for a link.
 - media: ffmpeg work (episode downloads, resume file, merge).
 - ui: terminal toolkit.

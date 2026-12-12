@@ -13,7 +13,7 @@ import subprocess
 import sys
 import threading
 
-from ..narto.series import USER_AGENT
+from ..providers.narto.series import USER_AGENT
 
 ## Options for every stream URL.
 INPUT_OPTIONS = [

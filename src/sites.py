@@ -10,9 +10,9 @@ Standalone use (see --help):
 import argparse
 import sys
 
-from .dramafren import series as dramafren
-from .narto import series as narto
-from .suikora import series as suikora
+from .providers.dramafren import series as dramafren
+from .providers.narto import series as narto
+from .providers.suikora import series as suikora
 
 
 def _reader(text: str):

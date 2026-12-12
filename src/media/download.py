@@ -21,8 +21,8 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from .. import DEFAULT_OUT, report_hint
-from ..narto import providers
-from ..narto.series import (Episode, Series, SeriesError, check_access, fetch_missing, looks_like_playlist,
+from ..providers import providers
+from ..providers.narto.series import (Episode, Series, SeriesError, check_access, fetch_missing, looks_like_playlist,
                             missing_warning, open_stream, playlist_duration, refresh_link, summary)
 from ..sites import load_series, resolve
 from .ffmpeg import input_options, kill_with_parent, media_duration

@@ -47,7 +47,7 @@ def write_info(folder: Path, series, completed: dict, errors: dict) -> None:
     """
     @brief Writes the resume file of an episode folder (atomically).
     @param folder Episode folder.
-    @param series Series being downloaded (narto.series.Series).
+    @param series Series being downloaded (providers.narto.series.Series).
     @param completed Episode number -> {"file", "size", "downloaded"} for episodes on disk.
     @param errors Episode number -> ffmpeg error lines of the last failed attempt.
     """
@@ -65,7 +65,7 @@ def record_error(folder: Path, series, what: str, details: list) -> Path:
 
     The rest of the file is kept; only "last_error" is replaced.
     @param folder Episode folder (created if needed).
-    @param series Series concerned (narto.series.Series).
+    @param series Series concerned (providers.narto.series.Series).
     @param what Short description, such as "Merge failed".
     @param details Lines that explain it (error messages, URLs).
     @return Path of the resume file, to show to the user.

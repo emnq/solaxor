@@ -70,15 +70,15 @@ Command line, from the project folder (every command has `--help`):
 
 ```
 python run.py [URL ...] [--out DIR] [--workers N] [--retries N] [--reencode]
-python -m src.narto.series URL [--check] [--episodes]   show a Narto Drama / DramaFren series
-python -m src.suikora.series URL [--check] [--episodes]  show a Suikora series
-python -m src.dramafren.series URL [--check] [--episodes]  show a DramaFren v2 series
-python -m src.narto.providers [SITE] [PROVIDER]                site and provider status
+python -m src.providers.narto.series URL [--check] [--episodes]      show a Narto Drama / DramaFren series
+python -m src.providers.suikora.series URL [--check] [--episodes]    show a Suikora series
+python -m src.providers.dramafren.series URL [--check] [--episodes]  show a DramaFren v2 series
+python -m src.providers.providers [SITE] [PROVIDER]                  site and provider status
 python -m src.media.download URL [--info] [--out DIR] [--workers N] [--retries N]
 python -m src.media.merge FOLDER OUTPUT.mp4 [--reencode] [--keep]
-python -m src.media.resume [--out DIR]                         unfinished downloads
-python -m src.media.ffmpeg                                     check ffmpeg
-python -m src.ui.terminal [--seconds N] [--prompt]             interface demo
+python -m src.media.resume [--out DIR]                               unfinished downloads
+python -m src.media.ffmpeg                                           check ffmpeg
+python -m src.ui.terminal [--seconds N] [--prompt]                   interface demo
 ```
 
 ## Supported sites
@@ -128,7 +128,7 @@ The provider of a series is displayed under its title, with a label:
 
 Anything but a fully supported provider also shows a warning before the download. Sites change,
 so an old date is a hint, not a guarantee. The list, by site, is kept in
-[`src/narto/providers.json`](src/narto/providers.json).
+[`src/providers/providers.json`](src/providers/providers.json).
 
 Tried an untested provider? Whether it worked or not, an
 [issue](https://github.com/emnq/solaxor/issues) with the provider name and a
@@ -173,21 +173,21 @@ Narto Drama (see above). They work only if Narto Drama indexes the same ID; only
 ## Layout
 
 ```
-run.py                       terminal interface (double-click)
-src/sites.py                 picks the site reader for a link
-src/narto/series.py          find a series on Narto Drama, read its episode list
-src/suikora/series.py        find a series on Suikora, read its episode list
-src/dramafren/series.py      read a series of DramaFren v2
-src/narto/providers.py       site and provider status, from providers.json
-src/narto/providers.json     sites and their providers: display name, status, last test date
-src/media/download.py        download the episodes with ffmpeg
-src/media/resume.py          .info file (resume state and errors), unfinished downloads
-src/media/merge.py           merge episodes into one MP4
-src/media/ffmpeg.py          ffmpeg options and process handling
-src/ui/terminal.py           terminal toolkit (colors, boxes, spinner, progress bar)
-CLAUDE.md                    notes for contributors (site internals, conventions)
-out/<Series>.mp4             results (not tracked by git)
-out/.temp/<Series>/          episodes and .info while a series is not merged yet
+run.py                             terminal interface (double-click)
+src/sites.py                       picks the site reader for a link
+src/providers/narto/series.py      find a series on Narto Drama, read its episode list
+src/providers/suikora/series.py    find a series on Suikora, read its episode list
+src/providers/dramafren/series.py  read a series of DramaFren v2
+src/providers/providers.py         site and provider status, from providers.json
+src/providers/providers.json       sites and their providers: display name, status, last test date
+src/media/download.py              download the episodes with ffmpeg
+src/media/resume.py                .info file (resume state and errors), unfinished downloads
+src/media/merge.py                 merge episodes into one MP4
+src/media/ffmpeg.py                ffmpeg options and process handling
+src/ui/terminal.py                 terminal toolkit (colors, boxes, spinner, progress bar)
+CLAUDE.md                          notes for contributors (site internals, conventions)
+out/<Series>.mp4                   results (not tracked by git)
+out/.temp/<Series>/                episodes and .info while a series is not merged yet
 ```
 
 ## Reporting a problem

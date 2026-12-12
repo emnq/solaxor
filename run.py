@@ -33,8 +33,8 @@ from src.media import download as dl  # noqa: E402
 from src.media import ffmpeg  # noqa: E402
 from src.media import merge as mg  # noqa: E402
 from src.media import resume as info_file  # noqa: E402
-from src.narto import providers  # noqa: E402
-from src.narto import series as narto  # noqa: E402
+from src.providers import providers  # noqa: E402
+from src.providers.narto import series as narto  # noqa: E402
 from src import sites  # noqa: E402
 from src.ui import terminal as ui  # noqa: E402
 

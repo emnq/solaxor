@@ -23,7 +23,7 @@ A provider entry holds:
 A provider missing from the file counts as untested.
 
 Standalone use (see --help):
-    python -m src.narto.providers [SITE] [PROVIDER]
+    python -m src.providers.providers [SITE] [PROVIDER]
 """
 
 import argparse

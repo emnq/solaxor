@@ -10,7 +10,7 @@ the site's player then asks the page's refresh-source service for a new link,
 and so does open_stream here.
 
 Standalone use (see --help):
-    python -m src.narto.series <DramaFren or Narto Drama URL>
+    python -m src.providers.narto.series <DramaFren or Narto Drama URL>
 """
 
 import argparse
@@ -26,7 +26,7 @@ import urllib.parse
 import urllib.request
 from dataclasses import dataclass, field
 
-from . import providers
+from .. import providers
 
 SITE = "https://edge.narto-drama.com"
 LANG = "en-US"

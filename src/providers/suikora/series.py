@@ -11,7 +11,7 @@ site's proxy, /s/<hash>/index.m3u8; others (Suikora S3) are played directly and
 the proxy answers 404 for them. load_series probes the first episode to tell.
 
 Standalone use (see --help):
-    python -m src.suikora.series <Suikora URL>
+    python -m src.providers.suikora.series <Suikora URL>
 """
 
 import argparse
@@ -23,8 +23,7 @@ import urllib.error
 import urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 
-from .. import narto
-from ..narto import providers
+from .. import narto, providers
 from ..narto.series import Episode, Series, SeriesError, check_access, http_get, is_playlist, summary
 
 SITE = "https://suikora.com"

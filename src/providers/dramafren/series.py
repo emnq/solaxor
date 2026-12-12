@@ -13,7 +13,7 @@ The older links (<provider>.dramafren.org/...?id=<ID>) are not read here: see
 narto.series.resolve.
 
 Standalone use (see --help):
-    python -m src.dramafren.series <v2.dramafren.org URL>
+    python -m src.providers.dramafren.series <v2.dramafren.org URL>
 """
 
 import argparse
@@ -25,7 +25,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-from ..narto import providers
+from .. import providers
 from ..narto.series import USER_AGENT, Episode, Series, SeriesError, check_access, http_get, missing_warning, summary
 
 SITE = "https://v2.dramafren.org"
