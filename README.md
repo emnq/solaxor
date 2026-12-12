@@ -161,7 +161,7 @@ DramaFren subdomain work only if Narto Drama indexes the same ID.
 
 | Provider | Status | Last tested | Notes |
 |---|---|---|---|
-| **Suikora S2** | Unknown | ![untested](https://img.shields.io/badge/untested-lightgrey) | The provider is the server name the site gives each episode; other servers may exist for other series. |
+| **Suikora S2** | Supported | ![tested 2026-12-11](https://img.shields.io/badge/tested-2026--12--11-brightgreen) | A full 25-episode series downloaded and merged in about 15 seconds. The provider is the server name the site gives each episode; other servers may exist for other series and show as untested. |
 
 ## Layout
 

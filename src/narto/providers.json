@@ -38,7 +38,7 @@
   "suikora": {
     "name": "Suikora",
     "providers": {
-      "suikora s2": {"name": "Suikora S2", "status": "untested"}
+      "suikora s2": {"name": "Suikora S2", "status": "supported", "tested": "2026-12-11"}
     }
   }
 }

@@ -38,7 +38,7 @@ Notes for working on this repository. User-facing documentation is in README.md.
 ## Site facts (Suikora)
 - Next.js site. `https://suikora.com/<lang>/drama/<slug>` has no stream data; `/<slug>/<n>` embeds `episodesWithServers` (escaped JSON in the flight data): per episode `servers[]` with `name` (e.g. `Suikora S2`, used as the provider), `type`, `url` (empty) and `hash`; also `dramaId` (used as `book_id`).
 - The player gets the link with `GET /api/source/<hash>` (`{"url": ...}`, here `volcengine-forward.shorttv.live/.../main.m3u8`), but that host answers 403 to direct requests (even with Referer/Origin). The player uses the site's proxy: `https://suikora.com/s/<hash>/index.m3u8?full=1` (`/s/<hash>` redirects there), whose segments are `/s/<hash>/seg?u=...` without extension, so the HLS options of `ffmpeg.py` apply. Works with the plain User-Agent.
-- The ad unlock (from episode 4, `unlock` in the page) is only in the player UI: the proxy plays every episode.
+- The ad unlock (from episode 4, `unlock` in the page) is only in the player UI: the proxy plays every episode. Tested on 2026-12-11: the 25-episode series `mystery-roommate-scarlett` downloaded and merged (105 MB, 15 s).
 - No link renewal: `Series.refresh` is empty, so `refresh_link` / `fetch_missing` do nothing for Suikora.
 
 ## Behaviour worth knowing
