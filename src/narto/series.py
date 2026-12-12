@@ -399,10 +399,13 @@ def check_access(series: Series, episodes: list | None = None) -> Episode:
         except urllib.error.HTTPError as exc:
             first_error = first_error or (episode, exc)
     episode, exc = first_error
+    if providers.info(series.provider)["status"] in ("supported", "limited"):
+        advice = "Other series from this provider work: this one may be unavailable, or try again later."
+    else:
+        advice = "This provider is not supported yet; see README.md."
     raise SeriesError(
         f"The {series.provider_name} server refuses the stream link of episode {episode.number} "
-        f"(HTTP {exc.code}). "
-        f"This provider is not supported yet; see README.md.") from exc
+        f"(HTTP {exc.code}). {advice}") from exc
 
 
 def playlist_duration(url: str) -> float | None:
