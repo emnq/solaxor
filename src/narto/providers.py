@@ -13,7 +13,7 @@ its provider in movieSourceAppName. providers.json maps that name to:
 - note: optional, shown in warnings;
 - limit: for "limited", what is available, such as "free episodes only";
 - caution: optional, a warning shown even for a supported provider (slow or
-  flaky downloads, for example).
+  flaky downloads, for example); for "limited", it replaces the default warning.
 A provider missing from the file counts as untested.
 
 Standalone use (see --help):
@@ -78,8 +78,10 @@ def warning(provider: str) -> str:
     """@brief Warning to show before downloading from a provider ("" when it is supported without caution)."""
     entry = info(provider)
     note = f" ({entry['note']})" if entry["note"] else ""
+    if entry["status"] in ("supported", "limited") and entry["caution"]:
+        return f"{entry['name']}: {entry['caution']}"
     if entry["status"] == "supported":
-        return f"{entry['name']}: {entry['caution']}" if entry["caution"] else ""
+        return ""
     if entry["status"] == "limited":
         return f"{entry['name']}: {entry['limit']}, the later episodes of a series are usually missing."
     if entry["status"] == "failing":
@@ -102,7 +104,7 @@ def main(argv=None) -> int:
     keys = [args.provider.lower()] if args.provider else sorted(PROVIDERS)
     for key in keys:
         entry = info(key)
-        print(f"{entry['name']:<12} {label(key):<42} {entry['note']}".rstrip())
+        print(f"{entry['name']:<12} {label(key):<50} {entry['note']}".rstrip())
     return 0
 
 
