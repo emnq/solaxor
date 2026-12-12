@@ -161,7 +161,8 @@ DramaFren subdomain work only if Narto Drama indexes the same ID.
 
 | Provider | Status | Last tested | Notes |
 |---|---|---|---|
-| **Suikora S2** | Supported | ![tested 2026-12-11](https://img.shields.io/badge/tested-2026--12--11-brightgreen) | A full 25-episode series downloaded and merged in about 15 seconds. The provider is the server name the site gives each episode; other servers may exist for other series and show as untested. |
+| **Suikora S2** | Supported | ![tested 2026-12-11](https://img.shields.io/badge/tested-2026--12--11-brightgreen) | A full 25-episode series downloaded and merged in about 15 seconds. The provider is the server name the site gives each episode; servers not listed here show as untested. |
+| **Suikora S3** | Supported | ![tested 2026-12-11](https://img.shields.io/badge/tested-2026--12--11-brightgreen) | A full 57-episode series downloaded and merged in about 3.5 minutes. Unlike S2, its streams are played directly from their host instead of through the site's proxy; the tool tells the two apart on its own. |
 
 ## Layout
 
