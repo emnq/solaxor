@@ -294,12 +294,15 @@ def download(series: narto.Series, folder: Path) -> bool:
         fraction = progress.fraction()
         start_fraction = progress.skipped / progress.total
         size = progress.downloaded_bytes()
+        failed = len(progress.failed)
         stats = f"{progress.done}/{progress.total} episodes"
+        if failed:
+            stats += f" · {failed} failed"
         if size:
             stats += f" · {ui.format_size(size)} · {ui.format_size(size / max(elapsed, 0.1))}/s"
         if progress.status:
             stats += f" · {progress.status}"
-        elif fraction > start_fraction + 0.02 and fraction < 1:
+        elif not failed and fraction > start_fraction + 0.02 and fraction < 1:  # Retries make the time unpredictable.
             remaining = elapsed * (1 - fraction) / (fraction - start_fraction)
             stats += f" · ~{ui.format_time(remaining)} left"
         bar_width = max(10, min(40, ui.columns() - 60))

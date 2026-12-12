@@ -56,9 +56,9 @@ class Progress:
         self.started = time.monotonic()
 
     def fraction(self) -> float:
-        """@brief Overall progress, from 0 to 1."""
+        """@brief Overall progress, from 0 to 1. Failed episodes do not count: they are not on disk."""
         with self.lock:
-            return (self.done + len(self.failed) + sum(self.partial.values())) / max(1, self.total)
+            return (self.done + sum(self.partial.values())) / max(1, self.total)
 
     def downloaded_bytes(self) -> int:
         """@brief Bytes downloaded during this run."""
