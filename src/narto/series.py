@@ -10,7 +10,7 @@ the site's player then asks the page's refresh-source service for a new link,
 and so does open_stream here.
 
 Standalone use (see --help):
-    python -m src.narto.series <DramaFren URL or series ID, or Narto Drama URL>
+    python -m src.narto.series <DramaFren or Narto Drama URL>
 """
 
 import argparse
@@ -112,7 +112,7 @@ def watch_url(slug: str) -> str:
 
 def search_by_id(book_id: str) -> str:
     """
-    @brief Finds a series from its GoodShort ID with the site search.
+    @brief Finds the series of a DramaFren URL from its GoodShort ID, with the site search.
     @param book_id DramaFren series ID (the id= of a DramaFren URL).
     @return Watch page URL of the series.
     """
@@ -152,15 +152,13 @@ def follow_import(query: str) -> str:
 def resolve(text: str) -> tuple[str, str | None]:
     """
     @brief Turns what the user typed into a watch page URL.
-    @param text A DramaFren URL (with id=...), a DramaFren series ID or a Narto Drama URL
+    @param text A DramaFren URL (with id=...) or a Narto Drama URL
            (watch page or /search/import link).
     @return (watch page URL, expected series ID or None).
     """
     text = text.strip().strip("\"'")
-    if re.fullmatch(r"\d{5,}", text):
-        return search_by_id(text), text
     if not re.match(r"https?://", text):
-        raise SeriesError("Paste a DramaFren URL or series ID, or a Narto Drama URL.")
+        raise SeriesError("Paste a DramaFren or Narto Drama URL.")
 
     parsed = urllib.parse.urlparse(text)
     slug = re.search(r"/detail/(?:watch/)?([^/?#]+)", parsed.path)
@@ -455,7 +453,7 @@ def summary(series: Series) -> str:
 def parse_args(argv=None) -> argparse.Namespace:
     """@brief Command-line options."""
     parser = argparse.ArgumentParser(description="Show a Narto Drama series: title, episodes, provider.")
-    parser.add_argument("target", help="DramaFren URL or series ID, or Narto Drama URL")
+    parser.add_argument("target", help="DramaFren or Narto Drama URL")
     parser.add_argument("--check", action="store_true", help="also check that the first episode link is readable")
     parser.add_argument("--episodes", action="store_true", help="list the episode stream links")
     parser.add_argument("--no-fetch", action="store_true",

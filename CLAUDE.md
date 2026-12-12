@@ -21,7 +21,7 @@ Notes for working on this repository. User-facing documentation is in README.md.
 ## Site facts (Narto Drama)
 - Watch page: `https://edge.narto-drama.com/detail/watch/<slug>/<ep>?lang=en-US`, plain HTTP, no Cloudflare. The `/<ep>` part is required for the episode list. `nartodrama.com` (no `edge.`) serves a JS cookie check.
 - DramaFren (`goodshort.dramafren.org`) is behind Cloudflare; only its `id=` is used.
-- Series ID to slug: `GET /search?q=<id>&limit=10&lang=en-US` with `X-Requested-With: XMLHttpRequest` returns JSON `items` with `url` and `_score`.
+- Series ID (the `id=` of a DramaFren URL; an ID alone is not accepted as input) to slug: `GET /search?q=<id>&limit=10&lang=en-US` with `X-Requested-With: XMLHttpRequest` returns JSON `items` with `url` and `_score`.
 - Import links of the provider explorer, `/search/import?provider=<p>&book_id=<id>&title=...`, answer with a 302 to the watch page (elsewhere for an unknown ID); `follow_import` in `series.py` follows it. Rate limit: 20 requests (`x-ratelimit-limit`).
 - The page embeds `const episodeItemsRaw = [...]` (`number`, `play_url`, ...) and `const movieSourceAppName = "<provider>"`.
 - GoodShort `play_url`: `https://stream-e1.nartodrama-api.online/e/m/<base64 JSON>.<sig>?mh=1`; payload has `src`, `book` (series ID), `exp` (~1 day), `gsk` (AES key). The proxy playlist gives the key as a `data:` URI and segments as `/e/s/<token>` without extension, hence `data` in the protocol whitelist and `HLS_INPUT_OPTIONS` (`-extension_picky 0 -allowed_extensions ALL`) in `src/media/ffmpeg.py`.

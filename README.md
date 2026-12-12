@@ -18,15 +18,12 @@ cd Solaxor
 
 ## Usage
 
-Double-click `run.py`. A terminal opens; paste a DramaFren URL or series ID,
+Double-click `run.py`. A terminal opens; paste a DramaFren URL
 or a Narto Drama URL:
 
 - DramaFren episode URL: `https://goodshort.dramafren.org/index.php?page=watch&id=<ID>&ep=<N>&lang=en`
-- DramaFren series ID: `<ID>`, the number after `id=` in a DramaFren URL
 - Narto Drama episode URL: `https://edge.narto-drama.com/detail/watch/<series>/<episode>?lang=en-US`
 - Narto Drama import link (provider explorer): `https://edge.narto-drama.com/search/import?provider=<provider>&book_id=<ID>&...`
-
-Series IDs are DramaFren IDs only; Narto Drama series are given by URL.
 
 The title, the provider and the number of episodes are shown, the episodes are
 downloaded with a progress bar into `out/.temp/<Series>/`, then merged into
@@ -70,10 +67,10 @@ Prompt commands: `/help`, `/out` (open the output folder), `/resume [n]`,
 Command line, from the project folder (every command has `--help`):
 
 ```
-python run.py [URL_OR_ID ...] [--out DIR] [--workers N] [--retries N] [--reencode]
-python -m src.narto.series URL_OR_ID [--check] [--episodes]   show a series
+python run.py [URL ...] [--out DIR] [--workers N] [--retries N] [--reencode]
+python -m src.narto.series URL [--check] [--episodes]   show a series
 python -m src.narto.providers [PROVIDER]                       provider status
-python -m src.media.download URL_OR_ID [--info] [--out DIR] [--workers N] [--retries N]
+python -m src.media.download URL [--info] [--out DIR] [--workers N] [--retries N]
 python -m src.media.merge FOLDER OUTPUT.mp4 [--reencode] [--keep]
 python -m src.media.resume [--out DIR]                         unfinished downloads
 python -m src.media.ffmpeg                                     check ffmpeg
@@ -117,7 +114,7 @@ series link helps keep this table up to date.
 
 | Provider | Status | Last tested | Notes |
 |---|---|---|---|
-| **GoodShort** | Supported | ![tested 2026-12-06](https://img.shields.io/badge/tested-2026--12--06-brightgreen) | Full 55-episode series downloaded and merged in about one minute. This is the provider behind `goodshort.dramafren.org`, and the only one reachable from a DramaFren URL or series ID. |
+| **GoodShort** | Supported | ![tested 2026-12-06](https://img.shields.io/badge/tested-2026--12--06-brightgreen) | Full 55-episode series downloaded and merged in about one minute. This is the provider behind `goodshort.dramafren.org`, and the only one reachable from a DramaFren URL. |
 | **ReelShort** | Supported | ![tested 2026-12-06](https://img.shields.io/badge/tested-2026--12--06-brightgreen) | A full series downloaded and merged. |
 | **StardustTV** | Supported | ![tested 2026-12-06](https://img.shields.io/badge/tested-2026--12--06-brightgreen) | A full series downloaded and merged. |
 | **DramaWave** | Supported | ![tested 2026-12-06](https://img.shields.io/badge/tested-2026--12--06-brightgreen) | A full 45-episode series downloaded and merged. |

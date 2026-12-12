@@ -7,7 +7,7 @@ a per-process .part file), decrypting it when it is AES-128 encrypted. The
 resume file (.info) is updated after each episode.
 
 Standalone use (see --help):
-    python -m src.media.download <DramaFren URL or series ID, or Narto Drama URL> [--out DIR] [--workers N] [--retries N] [--info]
+    python -m src.media.download <DramaFren or Narto Drama URL> [--out DIR] [--workers N] [--retries N] [--info]
 """
 
 import argparse
@@ -237,7 +237,7 @@ def download_all(series: Series, folder: Path, progress: Progress, stop: threadi
 def parse_args(argv=None) -> argparse.Namespace:
     """@brief Command-line options."""
     parser = argparse.ArgumentParser(description="Download every episode of a Narto Drama series.")
-    parser.add_argument("target", help="DramaFren URL or series ID, or Narto Drama URL")
+    parser.add_argument("target", help="DramaFren or Narto Drama URL")
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT,
                         help="output folder; episodes go to OUT/.temp/<Series>/ (default: ./out)")
     parser.add_argument("--workers", type=int, default=WORKERS, help=f"parallel downloads (default {WORKERS})")

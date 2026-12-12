@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 @file run.py
-@brief Interactive downloader: paste a DramaFren URL or series ID, or a Narto Drama URL; get one MP4 per series.
+@brief Interactive downloader: paste a DramaFren or Narto Drama URL; get one MP4 per series.
 
 Double-click this file to open it in a terminal. For each series it shows the
 title and the number of episodes, downloads the episodes into
@@ -11,7 +11,7 @@ and an interrupted download resumes where it stopped.
 
 Command line (see --help):
     run.py                         interactive prompt
-    run.py <URL or ID> [...]       process these series, then exit
+    run.py <URL> [...]             process these series, then exit
     run.py --out D:/Videos --workers 6
 """
 
@@ -40,7 +40,7 @@ from src.ui import terminal as ui  # noqa: E402
 OUT = ROOT / "out"
 TEMP = OUT / ".temp"
 APP_NAME = "Solaxor"
-HINT = "Paste a DramaFren (URL or series ID) or Narto Drama URL  ·  /help"
+HINT = "Paste a DramaFren or Narto Drama URL  ·  /help"
 
 ## Options from the command line, set by main().
 OPTIONS = argparse.Namespace(workers=dl.WORKERS, retries=dl.RETRIES, reencode=False)
@@ -50,8 +50,8 @@ def parse_args(argv=None) -> argparse.Namespace:
     """@brief Command-line options."""
     parser = argparse.ArgumentParser(
         description=f"{APP_NAME}: download a whole series and merge it into one MP4.")
-    parser.add_argument("targets", nargs="*", metavar="URL_OR_ID",
-                        help="DramaFren URL or series ID, or Narto Drama URL, to process before exiting "
+    parser.add_argument("targets", nargs="*", metavar="URL",
+                        help="DramaFren or Narto Drama URL to process before exiting "
                              "(no prompt). Without any, the prompt opens.")
     parser.add_argument("--out", type=Path, default=None,
                         help="output folder (default: the out folder next to run.py); "
@@ -80,7 +80,7 @@ def welcome() -> None:
     ], width)
     ui.blank()
     ui.write(f" {ui.GREY}Tips for getting started:{ui.RESET}\n\n")
-    ui.write(f" {ui.GREY}1. Copy the URL of any episode on DramaFren or Narto Drama (or a DramaFren series ID){ui.RESET}\n")
+    ui.write(f" {ui.GREY}1. Copy the URL of any episode on DramaFren or Narto Drama{ui.RESET}\n")
     ui.write(f" {ui.GREY}2. Paste it below (right-click or ctrl+v) and press Enter{ui.RESET}\n")
     ui.write(f" {ui.GREY}3. The whole series ends up in out\\ as one video{ui.RESET}\n\n")
     show_unfinished(quiet=True)
@@ -233,7 +233,6 @@ def show_help() -> None:
     ui.bullet(f"{ui.BOLD}What you can type{ui.RESET}")
     ui.detail(f"{ui.ACCENT_LIGHT}https://edge.narto-drama.com/detail/watch/<series>/<ep>{ui.RESET}  a Narto Drama link")
     ui.detail(f"{ui.ACCENT_LIGHT}https://goodshort.dramafren.org/...&id=<ID>...{ui.RESET}  a DramaFren URL")
-    ui.detail(f"{ui.ACCENT_LIGHT}<ID>{ui.RESET}  a DramaFren series ID (the id= of a DramaFren URL)")
     ui.detail(f"{ui.ACCENT_LIGHT}/resume [n]{ui.RESET}  continue unfinished downloads   "
               f"{ui.ACCENT_LIGHT}/ignore [n]{ui.RESET}  hide one at startup   "
               f"{ui.ACCENT_LIGHT}/discard [n]{ui.RESET}  delete them")
@@ -394,7 +393,7 @@ def merge(series: narto.Series, folder: Path, output: Path) -> bool:
 
 
 def process(text: str) -> None:
-    """@brief Handles one link or series ID from start to finish."""
+    """@brief Handles one link from start to finish."""
     try:
         series = run_with_spinner("Looking up the series", lambda: narto.load_series(*narto.resolve(text)))
     except narto.SeriesError as exc:
