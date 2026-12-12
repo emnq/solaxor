@@ -24,6 +24,7 @@ or a Narto Drama URL:
 - DramaFren episode URL: `https://goodshort.dramafren.org/index.php?page=watch&id=<ID>&ep=<N>&lang=en`
 - DramaFren series ID: `<ID>`, the number after `id=` in a DramaFren URL
 - Narto Drama episode URL: `https://edge.narto-drama.com/detail/watch/<series>/<episode>?lang=en-US`
+- Narto Drama import link (provider explorer): `https://edge.narto-drama.com/search/import?provider=<provider>&book_id=<ID>&...`
 
 Series IDs are DramaFren IDs only; Narto Drama series are given by URL.
 

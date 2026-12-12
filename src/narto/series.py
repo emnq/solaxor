@@ -128,10 +128,32 @@ def search_by_id(book_id: str) -> str:
     return watch_url(match.group(1))
 
 
+def follow_import(query: str) -> str:
+    """
+    @brief Finds the series behind a "/search/import" link (the site's provider explorer).
+
+    The site answers with a redirect to the watch page. The request always goes to
+    SITE, since the other Narto Drama host asks for a JavaScript cookie check.
+    @param query Query string of the link (provider, book_id, title, ...).
+    @return Watch page URL of the series.
+    """
+    request = urllib.request.Request(f"{SITE}/search/import?{query}", headers={"User-Agent": USER_AGENT})
+    try:
+        with urllib.request.urlopen(request, timeout=60) as response:
+            target = response.geturl()
+    except urllib.error.HTTPError as exc:
+        raise SeriesError(f"The site could not open this import link (HTTP {exc.code}).") from exc
+    match = re.search(r"/detail/watch/([^/?#]+)", target)
+    if not match:
+        raise SeriesError("The site found no series for this import link.")
+    return watch_url(match.group(1))
+
+
 def resolve(text: str) -> tuple[str, str | None]:
     """
     @brief Turns what the user typed into a watch page URL.
-    @param text A DramaFren URL (with id=...), a DramaFren series ID or a Narto Drama URL.
+    @param text A DramaFren URL (with id=...), a DramaFren series ID or a Narto Drama URL
+           (watch page or /search/import link).
     @return (watch page URL, expected series ID or None).
     """
     text = text.strip().strip("\"'")
@@ -144,6 +166,8 @@ def resolve(text: str) -> tuple[str, str | None]:
     slug = re.search(r"/detail/(?:watch/)?([^/?#]+)", parsed.path)
     if slug and "narto" in parsed.netloc:
         return watch_url(slug.group(1)), None
+    if parsed.path.rstrip("/") == "/search/import" and "narto" in parsed.netloc:
+        return follow_import(parsed.query), None
     book_id = (urllib.parse.parse_qs(parsed.query).get("id") or [""])[0]
     if re.fullmatch(r"\d{5,}", book_id):
         return search_by_id(book_id), book_id
