@@ -34,7 +34,7 @@
     "name": "DramaFren",
     "note": "v2.dramafren.org links are read from the site; the older links only give the series ID, and the series is read from Narto Drama, with its providers",
     "providers": {
-      "dramabox": {"name": "DramaBox", "status": "untested"}
+      "dramabox": {"name": "DramaBox", "status": "supported", "tested": "2026-12-12"}
     }
   },
   "suikora": {

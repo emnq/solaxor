@@ -158,7 +158,7 @@ series link helps keep this table up to date.
 
 | Provider | Status | Last tested | Notes |
 |---|---|---|---|
-| **DramaBox** | Unknown | ![untested](https://img.shields.io/badge/untested-lightgrey) | The series of `v2.dramafren.org`. The episode list and links of a 51-episode series are read, but a full download has not been run yet. |
+| **DramaBox** | Supported | ![tested 2026-12-12](https://img.shields.io/badge/tested-2026--12--12-brightgreen) | The series of `v2.dramafren.org`. A full 51-episode series downloaded and merged in 1080p (453 MB, the download took 39 seconds). |
 
 The older links (`<provider>.dramafren.org`, with `id=`) have the providers of
 Narto Drama (see above). They work only if Narto Drama indexes the same ID; only
