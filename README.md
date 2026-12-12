@@ -101,7 +101,7 @@ displayed under its title, with a label:
 
 - `[✓ tested <date>]`: verified end to end (a full series downloaded and
   merged) on that date;
-- `[✓ tested <date> · free episodes only]`: downloads work, but only part of
+- `[✓ limited <date> · free episodes only]`: downloads work, but only part of
   each series is available (for example the free episodes);
 - `[✗ failed <date>]`: tried on that date and it failed;
 - `[DRM]`: the streams cannot be downloaded;

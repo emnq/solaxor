@@ -90,13 +90,13 @@ def tested_tag(provider: str) -> str:
     """
     @brief Coloured label with the status of a provider (see providers.json).
     @param provider Provider name as given by the site (e.g. "goodshort").
-    @return "[✓ tested DATE]" in green, "[✓ tested DATE · free episodes only]" in yellow, "[✗ failed DATE]" or "[DRM]" in red, "[untested]" in yellow.
+    @return "[✓ tested DATE]" in green, "[✓ limited DATE · free episodes only]" in yellow, "[✗ failed DATE]" or "[DRM]" in red, "[untested]" in yellow.
     """
     info = providers.info(provider)
     if info["status"] == "supported":
         return f"{ui.GREEN}[✓ tested {info['tested']}]{ui.RESET}"
     if info["status"] == "limited":
-        return f"{ui.YELLOW}[✓ tested {info['tested']} · {info['limit']}]{ui.RESET}"
+        return f"{ui.YELLOW}[✓ limited {info['tested']} · {info['limit']}]{ui.RESET}"
     if info["status"] == "failing":
         return f"{ui.RED}[✗ failed {info['tested']}]{ui.RESET}"
     if info["status"] == "drm":
