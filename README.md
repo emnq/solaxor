@@ -12,8 +12,8 @@ a single MP4 file.
 3. Clone the repository:
 
 ```
-git clone https://github.com/emnq/Solaxor.git
-cd Solaxor
+git clone https://github.com/emnq/solaxor.git
+cd solaxor
 ```
 
 ## Usage
@@ -131,7 +131,7 @@ so an old date is a hint, not a guarantee. The list, by site, is kept in
 [`src/narto/providers.json`](src/narto/providers.json).
 
 Tried an untested provider? Whether it worked or not, an
-[issue](https://github.com/emnq/Solaxor/issues) with the provider name and a
+[issue](https://github.com/emnq/solaxor/issues) with the provider name and a
 series link helps keep this table up to date.
 
 ### Narto Drama
@@ -194,7 +194,7 @@ out/.temp/<Series>/          episodes and .info while a series is not merged yet
 ## Reporting a problem
 
 When a download or a merge fails, the tool shows the link to the
-[issue tracker](https://github.com/emnq/Solaxor/issues) and the path of the
+[issue tracker](https://github.com/emnq/solaxor/issues) and the path of the
 series' `.info` file, for example `out\.temp\<Series>\.info`. Please open
 an issue with:
 

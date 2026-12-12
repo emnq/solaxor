@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parent.parent
 ## Default output folder.
 DEFAULT_OUT = ROOT / "out"
 ## Where users report problems.
-ISSUES_URL = "https://github.com/emnq/Solaxor/issues"
+ISSUES_URL = "https://github.com/emnq/solaxor/issues"
 
 
 def shown_path(path: Path) -> str:
