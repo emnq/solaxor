@@ -84,6 +84,7 @@ def _series_fields(series) -> dict:
     return {
         "title": series.title,
         "page_url": series.page_url,
+        "site": series.site,
         "provider": series.provider,
         "book_id": series.book_id,
         "total": series.total,
@@ -104,7 +105,7 @@ def unfinished(out_dir: Path) -> list:
     """
     @brief Lists the series whose download was started but not merged.
     @param out_dir Output folder (its .temp subfolder is scanned).
-    @return Dicts with folder, title, page_url, provider, done, total (0 if unknown) and ignored.
+    @return Dicts with folder, title, page_url, site, provider, done, total (0 if unknown) and ignored.
     """
     result = []
     temp = out_dir / ".temp"
@@ -115,6 +116,7 @@ def unfinished(out_dir: Path) -> list:
         done = sum(1 for f in folder.glob("ep_*.mp4") if re.fullmatch(r"ep_\d+", f.stem))
         result.append({"folder": folder, "title": info.get("title", folder.name),
                        "page_url": info.get("page_url", ""), "provider": info.get("provider", ""),
+                       "site": info.get("site", "narto"),
                        "done": done, "total": int(info.get("total", 0)),
                        "ignored": bool(info.get("ignored"))})
     return result

@@ -55,6 +55,7 @@ class Series:
     provider: str = ""  ## Source app named by the page (movieSourceAppName), e.g. "goodshort".
     missing: list = field(default_factory=list)  ## Episode numbers listed without a stream link.
     refresh: dict = field(default_factory=dict)  ## Refresh-source settings read from the page (see refresh_link).
+    site: str = providers.NARTO  ## Site the series was read from ("narto", "suikora"); its providers are listed per site.
 
     @property
     def total(self) -> int:
@@ -69,7 +70,7 @@ class Series:
     @property
     def provider_name(self) -> str:
         """@brief Display name of the provider."""
-        return providers.name(self.provider)
+        return providers.name(self.provider, self.site)
 
     @property
     def folder_name(self) -> str:
@@ -397,7 +398,7 @@ def check_access(series: Series, episodes: list | None = None) -> Episode:
         except urllib.error.HTTPError as exc:
             first_error = first_error or (episode, exc)
     episode, exc = first_error
-    if providers.info(series.provider)["status"] in ("supported", "limited"):
+    if providers.info(series.provider, series.site)["status"] in ("supported", "limited"):
         advice = "Other series from this provider work: this one may be unavailable, or try again later."
     else:
         advice = "This provider is not supported yet; see README.md."
@@ -437,7 +438,7 @@ def missing_warning(series: Series) -> str:
     """@brief Warning for a series whose page gives no stream link for some episodes ("" if complete)."""
     if series.complete:
         return ""
-    return (f"Only {len(series.episodes)} of {series.total} episodes have a stream link on Narto Drama "
+    return (f"Only {len(series.episodes)} of {series.total} episodes have a stream link on {providers.site_name(series.site)} "
             f"(missing: {format_ranges(series.missing)}). The site did not provide the others, even on "
             f"request, usually because the provider keeps them locked in its app.")
 
@@ -447,7 +448,7 @@ def summary(series: Series) -> str:
     count = (f"{len(series.episodes)} episodes" if series.complete
              else f"{len(series.episodes)}/{series.total} episodes available")
     return (f"{series.title}: {count}, {series.provider_name} "
-            f"[{providers.label(series.provider)}] (ID {series.book_id or '?'})")
+            f"[{providers.label(series.provider, series.site)}] (ID {series.book_id or '?'})")
 
 
 def parse_args(argv=None) -> argparse.Namespace:
@@ -477,7 +478,7 @@ def main(argv=None) -> int:
             print(exc, file=sys.stderr)
             return 1
     print(summary(series))
-    for warning in (providers.warning(series.provider), missing_warning(series)):
+    for warning in (providers.warning(series.provider, series.site), missing_warning(series)):
         if warning:
             print(f"Warning: {warning}")
     if args.episodes:

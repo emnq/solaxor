@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 @file run.py
-@brief Interactive downloader: paste a DramaFren or Narto Drama URL; get one MP4 per series.
+@brief Interactive downloader: paste a DramaFren, Narto Drama or Suikora URL; get one MP4 per series.
 
 Double-click this file to open it in a terminal. For each series it shows the
 title and the number of episodes, downloads the episodes into
@@ -35,12 +35,13 @@ from src.media import merge as mg  # noqa: E402
 from src.media import resume as info_file  # noqa: E402
 from src.narto import providers  # noqa: E402
 from src.narto import series as narto  # noqa: E402
+from src import sites  # noqa: E402
 from src.ui import terminal as ui  # noqa: E402
 
 OUT = ROOT / "out"
 TEMP = OUT / ".temp"
 APP_NAME = "Solaxor"
-HINT = "Paste a DramaFren or Narto Drama URL  ·  /help"
+HINT = "Paste a DramaFren, Narto Drama or Suikora URL  ·  /help"
 
 ## Options from the command line, set by main().
 OPTIONS = argparse.Namespace(workers=dl.WORKERS, retries=dl.RETRIES, reencode=False)
@@ -51,7 +52,7 @@ def parse_args(argv=None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description=f"{APP_NAME}: download a whole series and merge it into one MP4.")
     parser.add_argument("targets", nargs="*", metavar="URL",
-                        help="DramaFren or Narto Drama URL to process before exiting "
+                        help="DramaFren, Narto Drama or Suikora URL to process before exiting "
                              "(no prompt). Without any, the prompt opens.")
     parser.add_argument("--out", type=Path, default=None,
                         help="output folder (default: the out folder next to run.py); "
@@ -80,19 +81,20 @@ def welcome() -> None:
     ], width)
     ui.blank()
     ui.write(f" {ui.GREY}Tips for getting started:{ui.RESET}\n\n")
-    ui.write(f" {ui.GREY}1. Copy the URL of any episode on DramaFren or Narto Drama{ui.RESET}\n")
+    ui.write(f" {ui.GREY}1. Copy the URL of any episode on DramaFren, Narto Drama or Suikora{ui.RESET}\n")
     ui.write(f" {ui.GREY}2. Paste it below (right-click or ctrl+v) and press Enter{ui.RESET}\n")
     ui.write(f" {ui.GREY}3. The whole series ends up in out\\ as one video{ui.RESET}\n\n")
     show_unfinished(quiet=True)
 
 
-def tested_tag(provider: str) -> str:
+def tested_tag(provider: str, site: str = providers.NARTO) -> str:
     """
     @brief Coloured label with the status of a provider (see providers.json).
     @param provider Provider name as given by the site (e.g. "goodshort").
+    @param site Site key the provider belongs to ("narto", "suikora").
     @return "[✓ tested DATE]" in green, "[✓ limited DATE · free episodes only]" in yellow, "[✗ failed DATE]" or "[DRM]" in red, "[untested]" in yellow.
     """
-    info = providers.info(provider)
+    info = providers.info(provider, site)
     if info["status"] == "supported":
         return f"{ui.GREEN}[✓ tested {info['tested']}]{ui.RESET}"
     if info["status"] == "limited":
@@ -126,7 +128,7 @@ def show_unfinished(quiet: bool = False) -> list:
     ui.bullet(f"{ui.YELLOW}Unfinished downloads{ui.RESET}", ui.YELLOW)
     for index, item in shown:
         count = f"{item['done']}/{item['total']}" if item["total"] else f"{item['done']}"
-        provider = f" · {providers.name(item['provider'])}" if item["provider"] else ""
+        provider = f" · {providers.name(item['provider'], item['site'])}" if item["provider"] else ""
         note = "" if item["page_url"] else f"{ui.GREY} · no .info, paste its link to resume{ui.RESET}"
         if item["ignored"]:
             note += f"{ui.GREY} · ignored{ui.RESET}"
@@ -233,6 +235,7 @@ def show_help() -> None:
     ui.bullet(f"{ui.BOLD}What you can type{ui.RESET}")
     ui.detail(f"{ui.ACCENT_LIGHT}https://edge.narto-drama.com/detail/watch/<series>/<ep>{ui.RESET}  a Narto Drama link")
     ui.detail(f"{ui.ACCENT_LIGHT}https://goodshort.dramafren.org/...&id=<ID>...{ui.RESET}  a DramaFren URL")
+    ui.detail(f"{ui.ACCENT_LIGHT}https://suikora.com/<lang>/drama/<series>[/<ep>]{ui.RESET}  a Suikora link")
     ui.detail(f"{ui.ACCENT_LIGHT}/resume [n]{ui.RESET}  continue unfinished downloads   "
               f"{ui.ACCENT_LIGHT}/ignore [n]{ui.RESET}  hide one at startup   "
               f"{ui.ACCENT_LIGHT}/discard [n]{ui.RESET}  delete them")
@@ -395,7 +398,7 @@ def merge(series: narto.Series, folder: Path, output: Path) -> bool:
 def process(text: str) -> None:
     """@brief Handles one link from start to finish."""
     try:
-        series = run_with_spinner("Looking up the series", lambda: narto.load_series(*narto.resolve(text)))
+        series = run_with_spinner("Looking up the series", lambda: sites.load_series(*sites.resolve(text)))
     except narto.SeriesError as exc:
         ui.bullet(f"{ui.RED}{exc}{ui.RESET}", ui.RED)
         ui.blank()
@@ -419,9 +422,9 @@ def process(text: str) -> None:
     counted = (f"{count} episode{'s' if count != 1 else ''}" if series.complete
                else f"{count}/{series.total} episodes available")
     ui.detail(f"{ui.TEXT}{counted}{ui.RESET}"
-              f"{ui.GREY}  ·  {series.provider_name}{ui.RESET} {tested_tag(series.provider)}"
+              f"{ui.GREY}  ·  {series.provider_name}{ui.RESET} {tested_tag(series.provider, series.site)}"
               f"{ui.GREY}{f'  ·  ID {series.book_id}' if series.book_id else ''}{ui.RESET}")
-    for warning in (providers.warning(series.provider), narto.missing_warning(series)):
+    for warning in (providers.warning(series.provider, series.site), narto.missing_warning(series)):
         if warning:
             ui.detail(f"{ui.YELLOW}⚠ {warning}{ui.RESET}")
     ui.blank()

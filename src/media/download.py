@@ -7,7 +7,7 @@ a per-process .part file), decrypting it when it is AES-128 encrypted. The
 resume file (.info) is updated after each episode.
 
 Standalone use (see --help):
-    python -m src.media.download <DramaFren or Narto Drama URL> [--out DIR] [--workers N] [--retries N] [--info]
+    python -m src.media.download <DramaFren, Narto Drama or Suikora URL> [--out DIR] [--workers N] [--retries N] [--info]
 """
 
 import argparse
@@ -22,8 +22,9 @@ from pathlib import Path
 
 from .. import DEFAULT_OUT, report_hint
 from ..narto import providers
-from ..narto.series import (Episode, Series, SeriesError, check_access, fetch_missing, load_series, looks_like_playlist,
-                            missing_warning, open_stream, playlist_duration, refresh_link, resolve, summary)
+from ..narto.series import (Episode, Series, SeriesError, check_access, fetch_missing, looks_like_playlist,
+                            missing_warning, open_stream, playlist_duration, refresh_link, summary)
+from ..sites import load_series, resolve
 from .ffmpeg import input_options, kill_with_parent, media_duration
 from .resume import INFO_FILE, episode_path, read_info, record_error, write_info
 
@@ -236,8 +237,8 @@ def download_all(series: Series, folder: Path, progress: Progress, stop: threadi
 
 def parse_args(argv=None) -> argparse.Namespace:
     """@brief Command-line options."""
-    parser = argparse.ArgumentParser(description="Download every episode of a Narto Drama series.")
-    parser.add_argument("target", help="DramaFren or Narto Drama URL")
+    parser = argparse.ArgumentParser(description="Download every episode of a series (Narto Drama, DramaFren or Suikora).")
+    parser.add_argument("target", help="DramaFren, Narto Drama or Suikora URL")
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT,
                         help="output folder; episodes go to OUT/.temp/<Series>/ (default: ./out)")
     parser.add_argument("--workers", type=int, default=WORKERS, help=f"parallel downloads (default {WORKERS})")
@@ -263,7 +264,7 @@ def main(argv=None) -> int:
             return 1
     folder = args.out / ".temp" / series.folder_name
     print(summary(series))
-    for warning in (providers.warning(series.provider), missing_warning(series)):
+    for warning in (providers.warning(series.provider, series.site), missing_warning(series)):
         if warning:
             print(f"Warning: {warning}")
     missing = [e for e in series.episodes if not episode_path(folder, e.number).exists()]

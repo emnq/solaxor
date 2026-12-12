@@ -18,12 +18,13 @@ cd Solaxor
 
 ## Usage
 
-Double-click `run.py`. A terminal opens; paste a DramaFren URL
-or a Narto Drama URL:
+Double-click `run.py`. A terminal opens; paste a DramaFren, Narto Drama or
+Suikora URL:
 
 - DramaFren episode URL: `https://goodshort.dramafren.org/index.php?page=watch&id=<ID>&ep=<N>&lang=en`
 - Narto Drama episode URL: `https://edge.narto-drama.com/detail/watch/<series>/<episode>?lang=en-US`
 - Narto Drama import link (provider explorer): `https://edge.narto-drama.com/search/import?provider=<provider>&book_id=<ID>&...`
+- Suikora series or episode URL: `https://suikora.com/en/drama/<series>` or `https://suikora.com/en/drama/<series>/<episode>`
 
 The title, the provider and the number of episodes are shown, the episodes are
 downloaded with a progress bar into `out/.temp/<Series>/`, then merged into
@@ -68,8 +69,9 @@ Command line, from the project folder (every command has `--help`):
 
 ```
 python run.py [URL ...] [--out DIR] [--workers N] [--retries N] [--reencode]
-python -m src.narto.series URL [--check] [--episodes]   show a series
-python -m src.narto.providers [PROVIDER]                       provider status
+python -m src.narto.series URL [--check] [--episodes]   show a Narto Drama / DramaFren series
+python -m src.suikora.series URL [--check] [--episodes]  show a Suikora series
+python -m src.narto.providers [SITE] [PROVIDER]                site and provider status
 python -m src.media.download URL [--info] [--out DIR] [--workers N] [--retries N]
 python -m src.media.merge FOLDER OUTPUT.mp4 [--reencode] [--keep]
 python -m src.media.resume [--out DIR]                         unfinished downloads
@@ -77,7 +79,18 @@ python -m src.media.ffmpeg                                     check ffmpeg
 python -m src.ui.terminal [--seconds N] [--prompt]             interface demo
 ```
 
-## How it works
+## Supported sites
+
+| Site | Link | How it is read |
+|---|---|---|
+| **Narto Drama** | `https://edge.narto-drama.com/detail/watch/<series>/<ep>` | The watch page lists every episode with a stream link. |
+| **DramaFren** | `https://goodshort.dramafren.org/index.php?page=watch&id=<ID>&ep=<N>` | Only the series ID is used: the series is read from Narto Drama, so it has Narto Drama's providers. |
+| **Suikora** | `https://suikora.com/en/drama/<series>` | The episode page lists every episode; each one is played through the site's own `/s/<hash>` proxy. |
+
+Each site has its own providers (the apps behind its series), listed below. A
+provider of the same name on two sites is not necessarily the same one.
+
+## How it works (Narto Drama and DramaFren)
 
 DramaFren itself is behind a Cloudflare check that blocks scripts, so the tool
 goes through Narto Drama, which lists the same catalogue:
@@ -91,10 +104,16 @@ goes through Narto Drama, which lists the same catalogue:
 - ffmpeg downloads each stream (decrypting it when the stream is AES-128
   encrypted) and merges the episodes without re-encoding.
 
+Suikora: the page of an episode embeds the whole episode list, with a server
+and a hash per episode. The tool opens each episode as the site's player does,
+through `https://suikora.com/s/<hash>/index.m3u8`; the stream hosts behind it
+refuse direct requests (HTTP 403). The site's ad-based unlock of the later
+episodes is only a screen of its player: the stream link of every episode is
+given the same way.
+
 ## Supported providers
 
-Narto Drama shows series from several providers. The provider of a series is
-displayed under its title, with a label:
+The provider of a series is displayed under its title, with a label:
 
 - `[✓ tested <date>]`: verified end to end (a full series downloaded and
   merged) on that date;
@@ -105,12 +124,14 @@ displayed under its title, with a label:
 - `[untested]`: never tried.
 
 Anything but a fully supported provider also shows a warning before the download. Sites change,
-so an old date is a hint, not a guarantee. The list is kept in
+so an old date is a hint, not a guarantee. The list, by site, is kept in
 [`src/narto/providers.json`](src/narto/providers.json).
 
 Tried an untested provider? Whether it worked or not, an
 [issue](https://github.com/emnq/Solaxor/issues) with the provider name and a
 series link helps keep this table up to date.
+
+### Narto Drama
 
 | Provider | Status | Last tested | Notes |
 |---|---|---|---|
@@ -130,16 +151,27 @@ series link helps keep this table up to date.
 | Vidio | Not supported | ![DRM](https://img.shields.io/badge/DRM-not%20downloadable-red) | DRM-protected streams (licence server); they cannot be downloaded. |
 | DramaBox, DreameShort, MoboReels, Melolo | Unknown | ![untested](https://img.shields.io/badge/untested-lightgrey) | Named in Narto Drama's player code. They may work if their pages give stream links that are still valid; try one series with `python -m src.narto.series <link> --check`, which also checks that the first episode can be read. |
 
-For DramaFren, only the `goodshort.dramafren.org` subdomain has been seen. Links
-from another DramaFren subdomain work only if Narto Drama indexes the same ID.
+### DramaFren
+
+Same providers as Narto Drama (see above). Only the `goodshort.dramafren.org`
+subdomain has been seen, and its series are GoodShort. Links from another
+DramaFren subdomain work only if Narto Drama indexes the same ID.
+
+### Suikora
+
+| Provider | Status | Last tested | Notes |
+|---|---|---|---|
+| **Suikora S2** | Unknown | ![untested](https://img.shields.io/badge/untested-lightgrey) | The provider is the server name the site gives each episode; other servers may exist for other series. |
 
 ## Layout
 
 ```
 run.py                       terminal interface (double-click)
+src/sites.py                 picks the site reader for a link
 src/narto/series.py          find a series on Narto Drama, read its episode list
-src/narto/providers.py       provider status, from providers.json
-src/narto/providers.json     provider list: display name, status, last test date
+src/suikora/series.py        find a series on Suikora, read its episode list
+src/narto/providers.py       site and provider status, from providers.json
+src/narto/providers.json     sites and their providers: display name, status, last test date
 src/media/download.py        download the episodes with ffmpeg
 src/media/resume.py          .info file (resume state and errors), unfinished downloads
 src/media/merge.py           merge episodes into one MP4
@@ -163,7 +195,7 @@ an issue with:
 
 ## Disclaimer
 
-This project is not affiliated with DramaFren, Narto Drama or any of the
+This project is not affiliated with DramaFren, Narto Drama, Suikora or any of the
 providers listed above. It only downloads streams that the site already serves
 to any visitor, and does not bypass DRM. Use it for personal viewing, and
 respect the terms of the sites and the rights of the content owners.
