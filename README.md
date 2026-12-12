@@ -138,27 +138,26 @@ series link helps keep this table up to date.
 
 | Provider | Status | Last tested | Notes |
 |---|---|---|---|
-| **GoodShort** | Supported | ![tested 2026-12-06](https://img.shields.io/badge/tested-2026--12--06-brightgreen) | Full 55-episode series downloaded and merged in about one minute. This is the provider behind `goodshort.dramafren.org`. |
-| **ReelShort** | Supported | ![tested 2026-12-06](https://img.shields.io/badge/tested-2026--12--06-brightgreen) | A full series downloaded and merged. |
-| **StardustTV** | Supported | ![tested 2026-12-06](https://img.shields.io/badge/tested-2026--12--06-brightgreen) | A full series downloaded and merged. |
-| **DramaWave** | Supported | ![tested 2026-12-06](https://img.shields.io/badge/tested-2026--12--06-brightgreen) | A full 45-episode series downloaded and merged. |
-| **StoryReel** | Supported | ![tested 2026-12-07](https://img.shields.io/badge/tested-2026--12--07-brightgreen) | A full 25-episode series downloaded and merged. |
-| **ShortMax** | Supported | ![tested 2026-12-07](https://img.shields.io/badge/tested-2026--12--07-brightgreen) | A full 27-episode series downloaded and merged. The page only has stream links for episodes played recently on the site; the tool asks the site for the others, as its player does. |
-| **AnyReel** | Supported | ![tested 2026-12-11](https://img.shields.io/badge/tested-2026--12--11-brightgreen) | A full 59-episode series downloaded and merged in about one minute. |
-| **FreeReels** | Supported | ![tested 2026-12-11](https://img.shields.io/badge/tested-2026--12--11-brightgreen) | A full 53-episode series downloaded and merged in about five and a half minutes. |
-| **NetShort** | Supported, free episodes only | ![limited 2026-12-07](https://img.shields.io/badge/limited-2026--12--07-yellow) | Only the free episodes download: Narto Drama has no stream link for the later ones (12 of 58 in the series tested) and its own player cannot play them either. NetShort serves plain MP4 files instead of HLS playlists; the tool detects the stream type of each episode. |
-| **Moviebox** | Supported, some series may fail | ![limited 2026-12-11](https://img.shields.io/badge/limited-2026--12--11-yellow) | Full series of 50 and 52 episodes downloaded and merged ("DramaBox Exclusive" series on the site are served by Moviebox), but the download of some series fails and some episodes are much slower (a series takes from 3 to 30 minutes or more): `/resume` (or pasting the link again) another time continues where it stopped. The stream links on the page have expired; the tool renews them through the site, and some renewed links are dead until the site's cooldown is over (up to a few minutes), so the tool waits and tries those episodes again at the end; one that still fails is retried on the next `/resume`. |
-| **ShortPeak** | Supported, first 3 episodes only | ![limited 2026-12-11](https://img.shields.io/badge/limited-2026--12--11-yellow) | Only episodes 1 to 3 download: Narto Drama marks the later ones as not playable and gives no stream link for them (3 of 40 and 3 of 31 in the two series checked). The videos also have no burned-in subtitles: the English subtitles are a separate `.vtt` file that is not downloaded. |
-| **PineDrama** | Supported, last episodes may be missing | ![limited 2026-12-11](https://img.shields.io/badge/limited-2026--12--11-yellow) | The last episodes of a series may not be available: in the one series tested, 46 of 50 episodes downloaded, and the others have no stream link and do not load on the site either. How many are missing may vary from one series to another. |
-| **JoyReels** | Not supported | ![failed 2026-12-11](https://img.shields.io/badge/failed-2026--12--11-red) | All the stream links have expired (HTTP 410), and when asked for new ones the site gives expired links again. Same result on the three series tried. |
-| Vidio | Not supported | ![DRM](https://img.shields.io/badge/DRM-not%20downloadable-red) | DRM-protected streams (licence server); they cannot be downloaded. |
-| DramaBox, DreameShort, MoboReels, Melolo | Unknown | ![untested](https://img.shields.io/badge/untested-lightgrey) | Named in Narto Drama's player code. They may work if their pages give stream links that are still valid; try one series with `python -m src.narto.series <link> --check`, which also checks that the first episode can be read. |
+| **GoodShort** | ✅ Supported | ![tested 2026-12-06](https://img.shields.io/badge/2026--12--06-brightgreen) | Full 55-episode series downloaded and merged in about one minute. This is the provider behind `goodshort.dramafren.org`. |
+| **ReelShort** | ✅ Supported | ![tested 2026-12-06](https://img.shields.io/badge/2026--12--06-brightgreen) | A full series downloaded and merged. |
+| **StardustTV** | ✅ Supported | ![tested 2026-12-06](https://img.shields.io/badge/2026--12--06-brightgreen) | A full series downloaded and merged. |
+| **DramaWave** | ✅ Supported | ![tested 2026-12-06](https://img.shields.io/badge/2026--12--06-brightgreen) | A full 45-episode series downloaded and merged. |
+| **StoryReel** | ✅ Supported | ![tested 2026-12-07](https://img.shields.io/badge/2026--12--07-brightgreen) | A full 25-episode series downloaded and merged. |
+| **ShortMax** | ✅ Supported | ![tested 2026-12-07](https://img.shields.io/badge/2026--12--07-brightgreen) | A full 27-episode series downloaded and merged. The page only has stream links for episodes played recently on the site; the tool asks the site for the others, as its player does. |
+| **AnyReel** | ✅ Supported | ![tested 2026-12-11](https://img.shields.io/badge/2026--12--11-brightgreen) | A full 59-episode series downloaded and merged in about one minute. |
+| **FreeReels** | ✅ Supported | ![tested 2026-12-11](https://img.shields.io/badge/2026--12--11-brightgreen) | A full 53-episode series downloaded and merged in about five and a half minutes. |
+| **NetShort** | ⚠️ Limited, free episodes only | ![limited 2026-12-07](https://img.shields.io/badge/2026--12--07-yellow) | Only the free episodes download: Narto Drama has no stream link for the later ones (12 of 58 in the series tested) and its own player cannot play them either. NetShort serves plain MP4 files instead of HLS playlists; the tool detects the stream type of each episode. |
+| **Moviebox** | ⚠️ Limited, some series may fail | ![limited 2026-12-11](https://img.shields.io/badge/2026--12--11-yellow) | Full series of 50 and 52 episodes downloaded and merged ("DramaBox Exclusive" series on the site are served by Moviebox), but the download of some series fails and some episodes are much slower (a series takes from 3 to 30 minutes or more): `/resume` (or pasting the link again) another time continues where it stopped. The stream links on the page have expired; the tool renews them through the site, and some renewed links are dead until the site's cooldown is over (up to a few minutes), so the tool waits and tries those episodes again at the end; one that still fails is retried on the next `/resume`. |
+| **ShortPeak** | ⚠️ Limited, first 3 episodes only | ![limited 2026-12-11](https://img.shields.io/badge/2026--12--11-yellow) | Only episodes 1 to 3 download: Narto Drama marks the later ones as not playable and gives no stream link for them (3 of 40 and 3 of 31 in the two series checked). The videos also have no burned-in subtitles: the English subtitles are a separate `.vtt` file that is not downloaded. |
+| **PineDrama** | ⚠️ Limited, last episodes may be missing | ![limited 2026-12-11](https://img.shields.io/badge/2026--12--11-yellow) | The last episodes of a series may not be available: in the one series tested, 46 of 50 episodes downloaded, and the others have no stream link and do not load on the site either. How many are missing may vary from one series to another. |
+| **JoyReels** | ⛔ Not supported | ![failed 2026-12-11](https://img.shields.io/badge/2026--12--11-red) | All the stream links have expired (HTTP 410), and when asked for new ones the site gives expired links again. Same result on the three series tried. |
+| Vidio | ⛔ Not supported | ![DRM](https://img.shields.io/badge/DRM-red) | DRM-protected streams (licence server); they cannot be downloaded. |
 
 ### DramaFren
 
 | Provider | Status | Last tested | Notes |
 |---|---|---|---|
-| **DramaBox** | Supported | ![tested 2026-12-12](https://img.shields.io/badge/tested-2026--12--12-brightgreen) | The series of `v2.dramafren.org`. A full 51-episode series downloaded and merged in 1080p (453 MB, the download took 39 seconds). |
+| **DramaBox** | ✅ Supported | ![2026-12-12](https://img.shields.io/badge/2026--12--12-brightgreen) | The series of `v2.dramafren.org`. A full 51-episode series downloaded and merged in 1080p (453 MB, the download took 39 seconds). |
 
 The older links (`<provider>.dramafren.org`, with `id=`) have the providers of
 Narto Drama (see above). They work only if Narto Drama indexes the same ID; only
@@ -168,8 +167,8 @@ Narto Drama (see above). They work only if Narto Drama indexes the same ID; only
 
 | Provider | Status | Last tested | Notes |
 |---|---|---|---|
-| **Suikora S2** | Supported | ![tested 2026-12-11](https://img.shields.io/badge/tested-2026--12--11-brightgreen) | A full 25-episode series downloaded and merged in about 15 seconds. The provider is the server name the site gives each episode; servers not listed here show as untested. |
-| **Suikora S3** | Supported | ![tested 2026-12-11](https://img.shields.io/badge/tested-2026--12--11-brightgreen) | A full 57-episode series downloaded and merged in about 3.5 minutes. Unlike S2, its streams are played directly from their host instead of through the site's proxy; the tool tells the two apart on its own. |
+| **Suikora S2** | ✅ Supported | ![2026-12-11](https://img.shields.io/badge/2026--12--11-brightgreen) | A full 25-episode series downloaded and merged in about 15 seconds. The provider is the server name the site gives each episode; servers not listed here show as untested. |
+| **Suikora S3** | ✅ Supported | ![2026-12-11](https://img.shields.io/badge/2026--12--11-brightgreen) | A full 57-episode series downloaded and merged in about 3.5 minutes. Unlike S2, its streams are played directly from their host instead of through the site's proxy; the tool tells the two apart on its own. |
 
 ## Layout
 
