@@ -5,9 +5,10 @@
 The page of an episode (https://suikora.com/<lang>/drama/<slug>/<n>) embeds the
 episode list of the series (episodesWithServers): one server per episode, with
 a `hash` and, for the servers the site resolves later, an empty `url`. The
-site's player plays an episode through its own proxy, /s/<hash>/index.m3u8,
-which serves the playlist and its segments; that proxy is used here too. The
-stream hosts behind it refuse requests that do not come through it.
+site's player asks /api/source/<hash> for the stream URL. Some stream hosts
+(Suikora S2) refuse direct requests, and the player then goes through the
+site's proxy, /s/<hash>/index.m3u8; others (Suikora S3) are played directly and
+the proxy answers 404 for them. load_series probes the first episode to tell.
 
 Standalone use (see --help):
     python -m src.suikora.series <Suikora URL>
@@ -18,11 +19,13 @@ import html
 import json
 import re
 import sys
+import urllib.error
 import urllib.parse
+from concurrent.futures import ThreadPoolExecutor
 
 from .. import narto
 from ..narto import providers
-from ..narto.series import Episode, Series, SeriesError, check_access, http_get, summary
+from ..narto.series import Episode, Series, SeriesError, check_access, http_get, is_playlist, summary
 
 SITE = "https://suikora.com"
 SITE_KEY = "suikora"
@@ -54,6 +57,24 @@ def stream_url(server_hash: str) -> str:
     return f"{SITE}/s/{urllib.parse.quote(server_hash, safe='-_')}/index.m3u8?full=1"
 
 
+def source_url(server_hash: str) -> str:
+    """@brief Stream URL of an episode as the site's player gets it (/api/source/<hash>), "" when none."""
+    try:
+        data = json.loads(http_get(f"{SITE}/api/source/{urllib.parse.quote(server_hash, safe='-_')}", timeout=30))
+    except (OSError, ValueError):
+        return ""
+    url = data.get("url") if isinstance(data, dict) else ""
+    return urllib.parse.urljoin(SITE, url) if isinstance(url, str) else ""
+
+
+def _plays_directly(url: str) -> bool:
+    """@brief True when the stream host serves the playlist to a plain request (no proxy needed)."""
+    try:
+        return bool(url) and is_playlist(url)
+    except OSError:
+        return False
+
+
 def _episode_list(page: str) -> list:
     """@brief Reads episodesWithServers from the page's flight data (JSON inside a JS string)."""
     marker = 'episodesWithServers\\":'
@@ -77,16 +98,27 @@ def load_series(page_url: str, expected_id: str | None = None) -> Series:
     """
     page = http_get(page_url).decode("utf-8", "replace")
     items = _episode_list(page)
-    episodes, missing, provider = [], [], ""
+    chosen, missing, provider = [], [], ""
     for item in sorted(items, key=lambda i: int(i["number"])):
         servers = [s for s in item.get("servers") or [] if s.get("hash") or s.get("url")]
         if not servers:
             missing.append(int(item["number"]))
             continue
-        server = servers[0]
-        provider = provider or (server.get("name") or "").strip().lower()
-        url = server["url"] if server.get("url") else stream_url(server["hash"])
-        episodes.append(Episode(int(item["number"]), url))
+        provider = provider or (servers[0].get("name") or "").strip().lower()
+        chosen.append((int(item["number"]), servers[0]))
+    # The first episode tells how the series is played: from the host itself, or through the proxy.
+    direct = bool(chosen) and not chosen[0][1].get("url") and _plays_directly(source_url(chosen[0][1]["hash"]))
+
+    def link(server: dict) -> str:
+        if server.get("url"):
+            return urllib.parse.urljoin(SITE, server["url"])
+        return source_url(server["hash"]) if direct else stream_url(server["hash"])
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        urls = list(pool.map(link, [server for _, server in chosen]))
+    episodes = [Episode(number, url) for (number, _), url in zip(chosen, urls) if url]
+    missing += [number for (number, _), url in zip(chosen, urls) if not url]
+    missing.sort()
     if not episodes:
         raise SeriesError("This series has no playable episode.")
 
