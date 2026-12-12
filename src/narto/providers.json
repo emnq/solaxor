@@ -10,6 +10,7 @@
                "caution": "downloads are much slower and some episodes may fail; run /resume later to get the rest."},
   "dramawave": {"name": "DramaWave", "status": "supported", "tested": "2026-12-06"},
   "storyreel": {"name": "StoryReel", "status": "supported", "tested": "2026-12-07"},
+  "anyreel": {"name": "AnyReel", "status": "supported", "tested": "2026-12-11"},
   "dramabox": {"name": "DramaBox", "status": "untested"},
   "netshort": {"name": "NetShort", "status": "limited", "tested": "2026-12-07", "limit": "free episodes only",
                "note": "episodes after the free ones have no stream link and do not play on the site either"},
