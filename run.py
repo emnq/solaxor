@@ -234,7 +234,8 @@ def show_help() -> None:
     """@brief Lists what can be typed at the prompt."""
     ui.bullet(f"{ui.BOLD}What you can type{ui.RESET}")
     ui.detail(f"{ui.ACCENT_LIGHT}https://edge.narto-drama.com/detail/watch/<series>/<ep>{ui.RESET}  a Narto Drama link")
-    ui.detail(f"{ui.ACCENT_LIGHT}https://goodshort.dramafren.org/...&id=<ID>...{ui.RESET}  a DramaFren URL")
+    ui.detail(f"{ui.ACCENT_LIGHT}https://v2.dramafren.org/?msdb_book=<ID>&msdb_lang=en{ui.RESET}  a DramaFren link")
+    ui.detail(f"{ui.ACCENT_LIGHT}https://<provider>.dramafren.org/...&id=<ID>...{ui.RESET}  an older DramaFren link")
     ui.detail(f"{ui.ACCENT_LIGHT}https://suikora.com/<lang>/drama/<series>[/<ep>]{ui.RESET}  a Suikora link")
     ui.detail(f"{ui.ACCENT_LIGHT}/resume [n]{ui.RESET}  continue unfinished downloads   "
               f"{ui.ACCENT_LIGHT}/ignore [n]{ui.RESET}  hide one at startup   "

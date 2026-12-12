@@ -32,8 +32,10 @@
   },
   "dramafren": {
     "name": "DramaFren",
-    "via": "narto",
-    "note": "behind Cloudflare: a DramaFren link only gives the series ID, and the series is read from Narto Drama, so it has the same providers"
+    "note": "v2.dramafren.org links are read from the site; the older links only give the series ID, and the series is read from Narto Drama, with its providers",
+    "providers": {
+      "dramabox": {"name": "DramaBox", "status": "untested"}
+    }
   },
   "suikora": {
     "name": "Suikora",

@@ -21,7 +21,8 @@ cd Solaxor
 Double-click `run.py`. A terminal opens; paste a DramaFren, Narto Drama or
 Suikora URL:
 
-- DramaFren episode URL: `https://goodshort.dramafren.org/index.php?page=watch&id=<ID>&ep=<N>&lang=en`
+- DramaFren series or episode URL: `https://v2.dramafren.org/?msdb_book=<ID>&msdb_lang=en`
+- Older DramaFren episode URL: `https://<provider>.dramafren.org/index.php?page=watch&id=<ID>&ep=<N>&lang=en`
 - Narto Drama episode URL: `https://edge.narto-drama.com/detail/watch/<series>/<episode>?lang=en-US`
 - Narto Drama import link (provider explorer): `https://edge.narto-drama.com/search/import?provider=<provider>&book_id=<ID>&...`
 - Suikora series or episode URL: `https://suikora.com/en/drama/<series>` or `https://suikora.com/en/drama/<series>/<episode>`
@@ -71,6 +72,7 @@ Command line, from the project folder (every command has `--help`):
 python run.py [URL ...] [--out DIR] [--workers N] [--retries N] [--reencode]
 python -m src.narto.series URL [--check] [--episodes]   show a Narto Drama / DramaFren series
 python -m src.suikora.series URL [--check] [--episodes]  show a Suikora series
+python -m src.dramafren.series URL [--check] [--episodes]  show a DramaFren v2 series
 python -m src.narto.providers [SITE] [PROVIDER]                site and provider status
 python -m src.media.download URL [--info] [--out DIR] [--workers N] [--retries N]
 python -m src.media.merge FOLDER OUTPUT.mp4 [--reencode] [--keep]
@@ -84,15 +86,16 @@ python -m src.ui.terminal [--seconds N] [--prompt]             interface demo
 | Site | Link | How it is read |
 |---|---|---|
 | **Narto Drama** | `https://edge.narto-drama.com/detail/watch/<series>/<ep>` | The watch page lists every episode with a stream link. |
-| **DramaFren** | `https://goodshort.dramafren.org/index.php?page=watch&id=<ID>&ep=<N>` | Only the series ID is used: the series is read from Narto Drama, so it has Narto Drama's providers. |
+| **DramaFren v2** | `https://v2.dramafren.org/?msdb_book=<ID>&msdb_lang=en` | Read from the site itself: the episode list its player loads, with a plain MP4 link per episode. The best quality offered is taken (1080p; the site's player starts on 720p). |
+| **DramaFren** (older links) | `https://<provider>.dramafren.org/index.php?page=watch&id=<ID>&ep=<N>` | Only the series ID is used: the series is read from Narto Drama, so it has Narto Drama's providers. |
 | **Suikora** | `https://suikora.com/en/drama/<series>` | The episode page lists every episode; each one is played through the site's own `/s/<hash>` proxy. |
 
 Each site has its own providers (the apps behind its series), listed below. A
 provider of the same name on two sites is not necessarily the same one.
 
-## How it works (Narto Drama and DramaFren)
+## How it works (Narto Drama and older DramaFren links)
 
-DramaFren itself is behind a Cloudflare check that blocks scripts, so the tool
+The `<provider>.dramafren.org` sites are behind a Cloudflare check that blocks scripts, so the tool
 goes through Narto Drama, which lists the same catalogue:
 
 - a DramaFren link only gives the series ID (`id=`); the ID is looked up with
@@ -135,7 +138,7 @@ series link helps keep this table up to date.
 
 | Provider | Status | Last tested | Notes |
 |---|---|---|---|
-| **GoodShort** | Supported | ![tested 2026-12-06](https://img.shields.io/badge/tested-2026--12--06-brightgreen) | Full 55-episode series downloaded and merged in about one minute. This is the provider behind `goodshort.dramafren.org`, and the only one reachable from a DramaFren URL. |
+| **GoodShort** | Supported | ![tested 2026-12-06](https://img.shields.io/badge/tested-2026--12--06-brightgreen) | Full 55-episode series downloaded and merged in about one minute. This is the provider behind `goodshort.dramafren.org`. |
 | **ReelShort** | Supported | ![tested 2026-12-06](https://img.shields.io/badge/tested-2026--12--06-brightgreen) | A full series downloaded and merged. |
 | **StardustTV** | Supported | ![tested 2026-12-06](https://img.shields.io/badge/tested-2026--12--06-brightgreen) | A full series downloaded and merged. |
 | **DramaWave** | Supported | ![tested 2026-12-06](https://img.shields.io/badge/tested-2026--12--06-brightgreen) | A full 45-episode series downloaded and merged. |
@@ -153,9 +156,13 @@ series link helps keep this table up to date.
 
 ### DramaFren
 
-Same providers as Narto Drama (see above). Only the `goodshort.dramafren.org`
-subdomain has been seen, and its series are GoodShort. Links from another
-DramaFren subdomain work only if Narto Drama indexes the same ID.
+| Provider | Status | Last tested | Notes |
+|---|---|---|---|
+| **DramaBox** | Unknown | ![untested](https://img.shields.io/badge/untested-lightgrey) | The series of `v2.dramafren.org`. The episode list and links of a 51-episode series are read, but a full download has not been run yet. |
+
+The older links (`<provider>.dramafren.org`, with `id=`) have the providers of
+Narto Drama (see above). They work only if Narto Drama indexes the same ID; only
+`goodshort.dramafren.org` has been tested.
 
 ### Suikora
 
@@ -171,6 +178,7 @@ run.py                       terminal interface (double-click)
 src/sites.py                 picks the site reader for a link
 src/narto/series.py          find a series on Narto Drama, read its episode list
 src/suikora/series.py        find a series on Suikora, read its episode list
+src/dramafren/series.py      read a series of DramaFren v2
 src/narto/providers.py       site and provider status, from providers.json
 src/narto/providers.json     sites and their providers: display name, status, last test date
 src/media/download.py        download the episodes with ffmpeg

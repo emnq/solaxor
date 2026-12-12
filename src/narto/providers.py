@@ -8,8 +8,6 @@ of the same name on two sites is two entries: "storyreel" of Narto Drama is not
 necessarily "storyreel" of Suikora. A site entry holds:
 - name: display name;
 - providers: provider key (lower case name given by the site) -> entry;
-- via: for a site that is only an entry point (DramaFren), the site that serves
-  its series and therefore its providers;
 - note: optional.
 A provider entry holds:
 - name: display name;
@@ -60,11 +58,8 @@ def site_name(site: str) -> str:
 
 
 def providers_of(site: str) -> dict:
-    """@brief Provider entries of a site, following "via" for an entry-point site such as DramaFren."""
-    entry = SITES.get(site) or {}
-    if entry.get("via") in SITES:
-        entry = SITES[entry["via"]]
-    return entry.get("providers") or {}
+    """@brief Provider entries of a site."""
+    return (SITES.get(site) or {}).get("providers") or {}
 
 
 def info(provider: str, site: str = NARTO) -> dict:
@@ -132,8 +127,7 @@ def main(argv=None) -> int:
         if entry is None:
             print(f"Unknown site: {site}", file=sys.stderr)
             return 1
-        via = f" (series read from {site_name(entry['via'])})" if entry.get("via") else ""
-        print(f"{site_name(site)}{via}")
+        print(site_name(site))
         keys = [args.provider.lower()] if args.provider else sorted(providers_of(site))
         for key in keys:
             data = info(key, site)

@@ -1,6 +1,7 @@
 """
 @file sites.py
-@brief Picks the site reader for a link: Suikora, or Narto Drama (also reached through DramaFren).
+@brief Picks the site reader for a link: Suikora, DramaFren v2, or Narto Drama (also reached through
+       the older DramaFren links).
 
 Standalone use (see --help):
     python -m src.sites <URL>      which site reads this link
@@ -9,8 +10,16 @@ Standalone use (see --help):
 import argparse
 import sys
 
+from .dramafren import series as dramafren
 from .narto import series as narto
 from .suikora import series as suikora
+
+
+def _reader(text: str):
+    """@brief Module that reads a link, told by its host (and msdb_book for DramaFren v2)."""
+    if suikora.is_suikora(text):
+        return suikora
+    return dramafren if dramafren.is_dramafren_v2(text) else narto
 
 
 def resolve(text: str) -> tuple[str, str | None]:
@@ -19,13 +28,12 @@ def resolve(text: str) -> tuple[str, str | None]:
     @param text A DramaFren, Narto Drama or Suikora URL.
     @return (page URL, expected series ID or None).
     """
-    return suikora.resolve(text) if suikora.is_suikora(text) else narto.resolve(text)
+    return _reader(text).resolve(text)
 
 
 def load_series(page_url: str, expected_id: str | None = None) -> narto.Series:
     """@brief Reads a series from a page URL given by resolve (the host tells the site)."""
-    reader = suikora if suikora.is_suikora(page_url) else narto
-    return reader.load_series(page_url, expected_id)
+    return _reader(page_url).load_series(page_url, expected_id)
 
 
 def main(argv=None) -> int:
