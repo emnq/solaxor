@@ -4,6 +4,8 @@
   "stardusttv": {"name": "StardustTV", "status": "supported", "tested": "2026-12-06"},
   "shortpeak": {"name": "ShortPeak", "status": "limited", "tested": "2026-12-11", "limit": "first 3 episodes only",
                 "note": "the site marks the later episodes as not playable and gives no stream link for them"},
+  "joyreels": {"name": "JoyReels", "status": "failing", "tested": "2026-12-11",
+               "note": "stream links are expired and the site renews them with expired links"},
   "vidio": {"name": "Vidio", "status": "drm", "note": "DRM-protected streams"},
   "moviebox": {"name": "Moviebox", "status": "supported", "tested": "2026-12-07",
                "note": "page links are expired; the tool renews them through the site",
